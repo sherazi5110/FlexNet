@@ -4,3 +4,6 @@ local.properties
 .idea/
 *.iml
 .kotlin/
+
+# Signing key: never commit it. CI gets it from repository secrets.
+keystore/

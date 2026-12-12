@@ -60,6 +60,15 @@ Extensions run code inside the app. Only install extensions from repositories yo
 Requires JDK 17+ and the Android SDK (platform 35). Dependencies come from Google, Maven Central and JitPack (for the CloudStream library).
 
 ```bash
-./gradlew :app:assembleRelease            # app/build/outputs/apk/release/app-release.apk (debug-signed)
+./gradlew :app:assembleRelease            # app/build/outputs/apk/release/app-release.apk
 ./gradlew :app:recordRoborazziDebug       # renders screenshots of each screen to app/build/outputs/roborazzi
 ```
+
+### Signing and releases
+
+Every APK, debug and release, is signed with the same FlexNet key, so builds install over each other. The key is never committed: `keystore/` is git-ignored. Keep a safe backup of it, because Android only accepts an update signed with the same key.
+
+- **Local builds** read `keystore/flexnet.jks` and `keystore/signing.properties` (`storePassword`, `keyAlias`, `keyPassword`). Without them, Android's debug key is used.
+- **GitHub Actions** reads the repository secrets `FLEXNET_KEYSTORE_BASE64` (the .jks file, base64-encoded), `FLEXNET_STORE_PASSWORD`, `FLEXNET_KEY_ALIAS` and `FLEXNET_KEY_PASSWORD`.
+
+Pushing a tag such as `v1.0.0` runs [`.github/workflows/release.yml`](.github/workflows/release.yml). It runs the tests, builds both APKs, checks that they share one signing certificate and publishes them as a GitHub release. Bump `versionCode` and `versionName` in `app/build.gradle.kts` before tagging a new version.

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -18,11 +20,35 @@ android {
         versionName = "1.0.0"
     }
 
+    // Every APK (debug and release) is signed with the same FlexNet key, so builds install over each
+    // other. Values come from environment variables (CI secrets) or keystore/signing.properties.
+    val signingProps = Properties().apply {
+        rootProject.file("keystore/signing.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    fun signing(env: String, key: String): String? = System.getenv(env)?.takeIf { it.isNotBlank() } ?: signingProps.getProperty(key)
+    val keystore = (System.getenv("FLEXNET_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { file(it) }
+        ?: rootProject.file("keystore/flexnet.jks")).takeIf { it.exists() }
+
+    signingConfigs {
+        if (keystore != null) {
+            create("flexnet") {
+                storeFile = keystore
+                storePassword = signing("FLEXNET_STORE_PASSWORD", "storePassword")
+                keyAlias = signing("FLEXNET_KEY_ALIAS", "keyAlias")
+                keyPassword = signing("FLEXNET_KEY_PASSWORD", "keyPassword")
+            }
+        }
+    }
+    val appSigning = signingConfigs.findByName("flexnet") ?: signingConfigs.getByName("debug")
+
     buildTypes {
+        debug {
+            signingConfig = appSigning
+        }
         release {
-            // Not minified: plugins load at runtime and link against the app's classes.
+            // Not minified: CloudStream extensions load at runtime and link against the app's classes.
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = appSigning
         }
     }
 
