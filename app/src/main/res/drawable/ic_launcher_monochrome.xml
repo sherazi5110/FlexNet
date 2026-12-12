@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the Graphique font (res/font/graphique.ttf). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M45.49 26H58L62.51 30.91V36.57H56.66V48.88H58L62.51 53.8V59.45H56.66V82H50.4L45.49 77.49ZM46.5 76.48H51.14V53.93H57V49.89H51.14V31.05H57V27.01H46.5Z" />
+</vector>

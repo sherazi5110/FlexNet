@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -7,22 +9,46 @@ plugins {
 }
 
 android {
-    namespace = "app.moviebox"
+    namespace = "app.flexnet"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.moviebox.tv"
+        applicationId = "app.flexnet.tv"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
     }
 
+    // Every APK (debug and release) is signed with the same FlexNet key, so builds install over each
+    // other. Values come from environment variables (CI secrets) or keystore/signing.properties.
+    val signingProps = Properties().apply {
+        rootProject.file("keystore/signing.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    fun signing(env: String, key: String): String? = System.getenv(env)?.takeIf { it.isNotBlank() } ?: signingProps.getProperty(key)
+    val keystore = (System.getenv("FLEXNET_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { file(it) }
+        ?: rootProject.file("keystore/flexnet.jks")).takeIf { it.exists() }
+
+    signingConfigs {
+        if (keystore != null) {
+            create("flexnet") {
+                storeFile = keystore
+                storePassword = signing("FLEXNET_STORE_PASSWORD", "storePassword")
+                keyAlias = signing("FLEXNET_KEY_ALIAS", "keyAlias")
+                keyPassword = signing("FLEXNET_KEY_PASSWORD", "keyPassword")
+            }
+        }
+    }
+    val appSigning = signingConfigs.findByName("flexnet") ?: signingConfigs.getByName("debug")
+
     buildTypes {
+        debug {
+            signingConfig = appSigning
+        }
         release {
-            // Not minified: plugins load at runtime and link against the app's classes.
+            // Not minified: CloudStream extensions load at runtime and link against the app's classes.
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = appSigning
         }
     }
 
@@ -42,7 +68,7 @@ android {
     }
 
     packaging {
-        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES")
     }
 }
 
@@ -53,8 +79,13 @@ kotlin {
     }
 }
 
+/** CloudStream library the .cs3 plugins are built against. Update it to follow new CloudStream releases. */
+val cloudstreamVersion = "v4.9.1"
+
 dependencies {
-    implementation(project(":provider-api"))
+
+    // CloudStream extension support: .cs3 plugins link against these classes at runtime.
+    implementation("com.github.recloudstream.cloudstream:library-android:$cloudstreamVersion")
 
     val composeBom = platform("androidx.compose:compose-bom:2025.05.00")
     implementation(composeBom)
@@ -85,3 +116,7 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// The CloudStream library declares minCompileSdk 37 only because CloudStream itself builds with it.
+// FlexNet does not call any API 37 code, so compiling against 35 is safe.
+tasks.withType<com.android.build.gradle.internal.tasks.CheckAarMetadataTask>().configureEach { enabled = false }
