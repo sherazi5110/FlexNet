@@ -2,6 +2,7 @@ package app.flexnet.meta
 
 import app.flexnet.api.Episode
 import app.flexnet.api.MediaDetails
+import app.flexnet.api.MediaItem
 import app.flexnet.api.MediaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,6 +44,30 @@ class MetadataService(private val client: OkHttpClient) {
         } ?: return d
         cache[key] = result
         return result
+    }
+
+    /** Wide background art and the title logo for the Home banner. */
+    data class Artwork(val backdrop: String?, val logo: String?)
+
+    private val artCache = ConcurrentHashMap<String, Artwork>()
+
+    /** Looks [item] up on Cinemeta for a backdrop and title logo; null when the lookup fails or times out. */
+    suspend fun artwork(item: MediaItem): Artwork? {
+        val key = "${item.type}::${normalize(item.title)}::${item.year}"
+        artCache[key]?.let { return it }
+        val art = withTimeoutOrNull(TIMEOUT_MS) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val type = if (item.type == MediaType.MOVIE) "movie" else "series"
+                    val other = if (type == "movie") "series" else "movie"
+                    val meta = findImdbId(item.title, item.year, type)?.let { fetchMeta(type, it) }
+                        ?: findImdbId(item.title, item.year, other)?.let { fetchMeta(other, it) }
+                    Artwork(meta?.background, meta?.logo)
+                }.getOrNull()
+            }
+        } ?: return null
+        artCache[key] = art
+        return art
     }
 
     // ------------------------------------------------------------------ IMDb (Cinemeta)
@@ -153,6 +178,7 @@ class MetadataService(private val client: OkHttpClient) {
         val description: String? = null,
         val poster: String? = null,
         val background: String? = null,
+        val logo: String? = null,
         val genres: List<String>? = null,
         val cast: List<String>? = null,
         val runtime: String? = null,

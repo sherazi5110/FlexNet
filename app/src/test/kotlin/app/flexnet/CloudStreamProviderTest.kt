@@ -18,12 +18,24 @@ class CloudStreamProviderTest {
 
     @Test fun home() = runBlocking {
         val home = p.home()
-        assertEquals(listOf("Popular", "New releases"), home.map { it.title })
+        assertEquals(listOf("Trending Now", "Top 10 Movies Today", "New releases"), home.map { it.title })
+        // The extension's landscape flag reaches the row.
+        assertEquals(listOf(false, false, true), home.map { it.horizontal })
+        assertEquals(10, home[1].items.size)
         val bbb = home[0].items[0]
         assertEquals("https://fake.example/movie/bbb", bbb.id)
         assertEquals(2008, bbb.year)
         assertEquals("cs3:Fake Site", bbb.providerId)
         assertEquals(MediaType.SERIES, home[0].items[1].type)
+    }
+
+    @Test fun rowKinds() {
+        assert(app.flexnet.ui.home.isTop10("Top 10 Movies in Netflix Today"))
+        assert(app.flexnet.ui.home.isTop10("TOP TEN series"))
+        assert(!app.flexnet.ui.home.isTop10("Top Rated"))
+        val sections = runBlocking { p.home() }
+        // Banner takes the trending row.
+        assertEquals(listOf("Big Buck Bunny", "Open Shorts"), app.flexnet.ui.home.bannerItems(sections).map { it.title })
     }
 
     @Test fun search() = runBlocking {

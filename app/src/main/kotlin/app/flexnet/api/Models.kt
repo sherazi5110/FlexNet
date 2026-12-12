@@ -19,10 +19,13 @@ data class MediaItem(
     val badge: String? = null,
     /** Filled in by the app: the id of the provider that returned the item. */
     val providerId: String = "",
+    /** HTTP headers the extension says the poster image needs (e.g. a Referer). */
+    val posterHeaders: Map<String, String> = emptyMap(),
 )
 
+/** A home row. [horizontal] is true when the extension says its images are landscape. */
 @Serializable
-data class HomeSection(val title: String, val items: List<MediaItem>)
+data class HomeSection(val title: String, val items: List<MediaItem>, val horizontal: Boolean = false)
 
 @Serializable
 data class Episode(

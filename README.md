@@ -38,7 +38,7 @@ Every FlexNet APK is signed with the same key, so a newer version installs over 
 ## Quick start
 
 1. Launch FlexNet. After the logo animation, pick or create a profile on **Who's watching?**.
-2. Go to **Extensions → Add repository** and enter a CloudStream repository, for example the official one:
+2. Go to **Settings → CloudStream extensions → Add repository** and enter a CloudStream repository, for example the official one:
    `https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json`
 3. Open the **Repositories** tab, press **Browse** and **Install** the extensions you want.
 4. Go back to **Home** and choose a source with the extension picker at the top right. **Search** covers the selected source.
@@ -79,7 +79,7 @@ Extensions often don't provide these ids. The IMDb metadata lookup (below) fills
 
 **Profiles**: "Who's watching?" screen, add/edit/delete profiles with a name, colour and emoji avatar. Each profile has its own settings, history, Continue Watching, Up next and My List.
 
-**Home**: hero banner, Continue Watching with progress bars, Up next, My List and the rows of the selected extension. Use the extension picker at the top right to switch extensions.
+**Home**: big banners that slide automatically through the extension's trending movies and series (swipe to change; backdrops and title logos come from IMDb metadata when the extension has none), Continue Watching with progress bars, Up next, My List and the rows of the selected extension. Each row uses portrait or landscape cards to match the images the extension provides, and "Top 10" rows show large 1–10 ranks next to each poster. Use the extension picker at the top right to switch extensions.
 
 **Search**: searches only the extension selected in the chip row.
 

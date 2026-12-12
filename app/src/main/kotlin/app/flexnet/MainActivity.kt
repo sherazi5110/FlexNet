@@ -72,7 +72,7 @@ object Routes {
     const val HOME = "home"
     const val SEARCH = "search"
     const val LIBRARY = "library"
-    const val EXTENSIONS = "extensions"
+    const val EXTENSIONS = "settings/extensions"
     const val SETTINGS = "settings"
     const val APPEARANCE = "settings/appearance"
     const val PLAYBACK = "settings/playback"
@@ -208,7 +208,6 @@ private fun SideRail(nav: NavHostController, route: String?) {
         RailItem(Icons.Filled.Search, "Search", route == Routes.SEARCH) { go(Routes.SEARCH) }
         RailItem(Icons.Filled.Home, "Home", route == Routes.HOME) { go(Routes.HOME) }
         RailItem(Icons.Filled.VideoLibrary, "Library", route == Routes.LIBRARY) { go(Routes.LIBRARY) }
-        RailItem(Icons.Filled.Extension, "Extensions", route == Routes.EXTENSIONS) { go(Routes.EXTENSIONS) }
         RailItem(Icons.Filled.Settings, "Settings", route?.startsWith("settings") == true) { go(Routes.SETTINGS) }
     }
 }

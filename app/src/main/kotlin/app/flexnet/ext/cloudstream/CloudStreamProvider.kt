@@ -64,7 +64,7 @@ class CloudStreamProvider(val api: MainAPI) : MediaProvider {
         }
         val sections = results.mapNotNull { it.getOrNull() }
             .flatMap { it.items }
-            .map { list -> HomeSection(list.name, list.list.map(::toItem)) }
+            .map { list -> HomeSection(list.name, list.list.map(::toItem), horizontal = list.isHorizontalImages) }
             .filter { it.items.isNotEmpty() }
         if (sections.isEmpty()) results.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { throw it.friendly() }
         sections
@@ -142,6 +142,7 @@ class CloudStreamProvider(val api: MainAPI) : MediaProvider {
         rating = s.score?.toDouble(10),
         badge = s.quality?.name,
         providerId = id,
+        posterHeaders = s.posterHeaders.orEmpty(),
     )
 
     private fun toDetails(item: MediaItem, r: LoadResponse): MediaDetails {

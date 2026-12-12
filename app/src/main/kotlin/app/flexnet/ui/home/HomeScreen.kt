@@ -142,16 +142,16 @@ fun HomeScreen(
 
     val continueWatching = data.history.filter { !it.upNext && !it.finished }
     val upNext = data.history.filter { it.upNext }
-    val hero = sections.firstOrNull()?.items?.firstOrNull { it.backdrop != null } ?: sections.firstOrNull()?.items?.firstOrNull()
+    val banner = remember(sections) { bannerItems(sections) }
     val open = { item: MediaItem -> openDetails(graph.cache.put(item)) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
         item(key = "top") {
-            if (hero != null && data.settings.showHero) {
-                Hero(hero, current, onPlay = {
-                    val key = graph.cache.put(hero)
-                    play(key, graph.profiles.history(hero)?.episodeId)
-                }, onInfo = { open(hero) }, onManage = openExtensions)
+            if (banner.isNotEmpty() && data.settings.showHero) {
+                HeroCarousel(banner, current, onPlay = { item ->
+                    val key = graph.cache.put(item)
+                    play(key, graph.profiles.history(item)?.episodeId)
+                }, onInfo = { open(it) }, onManage = openExtensions)
             } else {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Home", color = Color.White, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
@@ -182,7 +182,10 @@ fun HomeScreen(
             error != null -> item(key = "error") {
                 Message("Couldn't load ${current.provider.name}", error!!, "Retry") { reloadTick++ }
             }
-            else -> items(sections, key = { "s_" + it.title }) { s -> PosterRow(s.title, s.items) { open(it) } }
+            else -> items(sections, key = { "s_" + it.title }) { s ->
+                if (isTop10(s.title)) Top10Row(s.title, s.items) { open(it) }
+                else PosterRow(s.title, s.items, horizontal = s.horizontal) { open(it) }
+            }
         }
     }
 }
@@ -207,42 +210,6 @@ private fun WideRow(
                     progress = if (e.upNext) null else e.progress,
                     onLongClick = { onRemove(e) },
                 ) { play(graph.cache.put(e.item), e.episodeId) }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Hero(item: MediaItem, current: LoadedProvider?, onPlay: () -> Unit, onInfo: () -> Unit, onManage: () -> Unit) {
-    val graph = LocalGraph.current
-    val data by graph.profiles.data.collectAsState()
-    val inList = data.myList.any { itemKey(it) == itemKey(item) }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-        val h = (maxWidth * 0.5f).coerceIn(340.dp, 560.dp).coerceAtMost(maxOf(screenH * 0.72f, 340.dp))
-        Box(Modifier.fillMaxWidth().height(h)) {
-            NetImage(item.backdrop ?: item.poster, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, placeholderIcon = false)
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0xE6000000), 0.6f to Color(0x33000000), 1f to Color.Transparent)))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to MaterialTheme.colorScheme.background)))
-            ProviderPicker(current, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(20.dp), onManage = onManage)
-            Column(
-                Modifier.align(Alignment.BottomStart).padding(start = 32.dp, end = 32.dp, bottom = 24.dp).widthIn(max = 640.dp),
-            ) {
-                Text(item.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item.year?.let { MetaChip(it.toString()) }
-                    MetaChip(item.type.name.lowercase().replaceFirstChar(Char::uppercase), outlined = true)
-                    item.rating?.let { if (it > 0) RatingBadge(it) }
-                    item.badge?.let { MetaChip(it, color = MaterialTheme.colorScheme.secondary) }
-                }
-                Spacer(Modifier.height(18.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AppButton("Play", Icons.Filled.PlayArrow, primary = true, onClick = onPlay)
-                    AppButton(if (inList) "My List" else "My List", if (inList) Icons.Filled.Check else Icons.Filled.Add) { graph.profiles.toggleMyList(item) }
-                    AppButton("More Info", Icons.Filled.Info, onClick = onInfo)
-                }
             }
         }
     }
