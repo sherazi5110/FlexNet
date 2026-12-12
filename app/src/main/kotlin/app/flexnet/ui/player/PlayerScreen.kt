@@ -121,6 +121,8 @@ import app.flexnet.data.SkipMode
 import app.flexnet.ui.components.AppButton
 import app.flexnet.ui.components.ChoiceDialog
 import app.flexnet.ui.settings.languageName
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -335,9 +337,12 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
         val resumeAt = if (streamIndex > 0 && player.currentPosition > 0) player.currentPosition else {
             graph.profiles.history(d.item)?.takeIf { it.episodeId == episode?.id && !it.finished && !it.upNext }?.positionMs ?: 0L
         }
-        player.setMediaSource(factory.createMediaSource(item), resumeAt)
-        player.prepare()
-        player.playWhenReady = true
+        // ExoPlayer must only be touched on the main thread.
+        withContext(Dispatchers.Main.immediate) {
+            player.setMediaSource(factory.createMediaSource(item), resumeAt)
+            player.prepare()
+            player.playWhenReady = true
+        }
     }
 
     // Skip segments, once the duration is known.
