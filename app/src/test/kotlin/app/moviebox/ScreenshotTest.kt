@@ -101,6 +101,13 @@ class ScreenshotTest {
 
     @Test fun player() = shot("10_player") { PlayerScreen(shortsKey, "s1e2") {} }
 
+    @Test fun episodesPanel() {
+        val d = runBlocking { graph.cache.details(shortsKey) }
+        shot("14_episodes_panel") {
+            app.moviebox.ui.player.EpisodesPanel(d, d.allEpisodes()[0], mapOf("s1e1" to 0.4f, "s1e2" to 1f), {}) {}
+        }
+    }
+
     @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     @Test fun homePhone() = shot("11_home_phone") { HomeScreen({}, { _, _ -> }, {}) }
 

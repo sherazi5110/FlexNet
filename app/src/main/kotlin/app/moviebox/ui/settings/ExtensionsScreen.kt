@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +75,8 @@ fun ExtensionsScreen() {
     val errors by ext.errors.collectAsState()
     val loading by ext.loading.collectAsState()
     val repos by ext.repositories.collectAsState()
+    val autoUpdate by ext.autoUpdate.collectAsState()
+    val report by ext.lastUpdateReport.collectAsState()
     var tab by remember { mutableStateOf(0) }
     var adding by remember { mutableStateOf<AddKind?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -112,7 +115,16 @@ fun ExtensionsScreen() {
                 AppButton("Catalog URL", Icons.Filled.Link) { adding = AddKind.CATALOG }
                 AppButton("Plugin URL", Icons.Filled.Download) { adding = AddKind.PLUGIN }
                 AppButton("Plugin file", Icons.Filled.FolderOpen) { pickFile.launch(arrayOf("*/*")) }
+                AppButton("Check for updates", Icons.Filled.SystemUpdate) { run { ext.updateAll() } }
                 AppButton("Reload", Icons.Filled.Refresh) { run { ext.reload(); "Extensions reloaded" } }
+            }
+            app.moviebox.ui.components.SettingToggle(
+                "Auto-update extensions",
+                "On every start: install newer versions from your repositories and reinstall extensions that fail to load",
+                autoUpdate,
+            ) { ext.setAutoUpdate(it) }
+            report?.let {
+                Text("Last check: $it", color = Color(0xFFA8A8B0), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
             SettingHeader("Installed")
             installed.forEach { info ->
@@ -149,6 +161,15 @@ fun ExtensionsScreen() {
                         result.onFailure { Text("Couldn't load: ${it.message}", color = Color(0xFFFF8A80), modifier = Modifier.padding(top = 8.dp)) }
                         result.onSuccess { r ->
                             if (r.description.isNotBlank()) Text(r.description, color = Color(0xFFA8A8B0), modifier = Modifier.padding(top = 8.dp))
+                            if (r.isCloudStream) {
+                                Text(
+                                    "This is a CloudStream repository. Its .cs3 plugins are built for the CloudStream app and can't run in MovieBox. " +
+                                        "Use a MovieBox repository, a JSON catalog or a MovieBox plugin instead.",
+                                    color = Color(0xFFFFB74D), modifier = Modifier.padding(top = 8.dp),
+                                )
+                            } else if (r.extensions.isEmpty()) {
+                                Text("This repository lists no extensions.", color = Color(0xFFA8A8B0), modifier = Modifier.padding(top = 8.dp))
+                            }
                             r.extensions.forEach { entry ->
                                 val isInstalled = installed.any { it.source == entry.url }
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -160,7 +181,7 @@ fun ExtensionsScreen() {
                                         )
                                     }
                                     AppButton(if (isInstalled) "Update" else "Install", Icons.Filled.Download) {
-                                        run { "Installed " + ext.install(entry) }
+                                        run { "Installed " + ext.install(entry, repo.url) }
                                     }
                                 }
                             }
@@ -182,7 +203,7 @@ fun ExtensionsScreen() {
                     val r = ext.addRepository(url)
                     repoContents[url] = Result.success(r)
                     tab = 1
-                    "Added ${r.name}"
+                    if (r.isCloudStream) "Added ${r.name}, but it is a CloudStream repository" else "Added ${r.name}"
                 }
             }
         }

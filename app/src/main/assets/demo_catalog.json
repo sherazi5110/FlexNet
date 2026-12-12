@@ -2,96 +2,311 @@
   "id": "demo",
   "name": "Open Movies (demo)",
   "sections": [
-    { "title": "Blender Open Movies", "items": ["bbb", "sintel", "tos", "ed"] },
-    { "title": "Series", "items": ["shorts"] },
-    { "title": "Stream tests", "items": ["bipbop"] }
+    {
+      "title": "Blender Open Movies",
+      "items": [
+        "bbb",
+        "sintel",
+        "tos",
+        "ed"
+      ]
+    },
+    {
+      "title": "Series",
+      "items": [
+        "shorts"
+      ]
+    },
+    {
+      "title": "Stream tests",
+      "items": [
+        "bipbop"
+      ]
+    }
   ],
   "items": [
     {
-      "id": "bbb", "title": "Big Buck Bunny", "type": "MOVIE", "year": 2008, "rating": 6.5, "badge": "Open movie",
+      "id": "bbb",
+      "title": "Big Buck Bunny",
+      "type": "MOVIE",
+      "year": 2008,
+      "rating": 6.5,
+      "badge": "Open movie",
       "poster": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/800px-Big_buck_bunny_poster_big.jpg",
       "backdrop": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/1280px-Big_buck_bunny_poster_big.jpg",
       "overview": "A giant rabbit with a heart bigger than himself gets his revenge on three bullying rodents. Blender Foundation, CC BY 3.0.",
-      "genres": ["Animation", "Comedy"], "runtimeMinutes": 10, "ageRating": "U", "languages": ["No dialogue"], "tmdbId": 10378,
+      "genres": [
+        "Animation",
+        "Comedy"
+      ],
+      "runtimeMinutes": 10,
+      "ageRating": "U",
+      "languages": [
+        "No dialogue"
+      ],
+      "tmdbId": 10378,
       "streams": [
-        { "name": "HLS (multi-quality)", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "type": "HLS" },
-        { "name": "MP4 180p", "url": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4", "type": "PROGRESSIVE" }
+        {
+          "name": "HLS (multi-quality)",
+          "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+          "type": "HLS"
+        },
+        {
+          "name": "MP4 180p",
+          "url": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4",
+          "type": "PROGRESSIVE"
+        }
       ]
     },
     {
-      "id": "sintel", "title": "Sintel", "type": "MOVIE", "year": 2010, "rating": 7.1,
+      "id": "sintel",
+      "title": "Sintel",
+      "type": "MOVIE",
+      "year": 2010,
+      "rating": 7.1,
       "poster": "https://bitdash-a.akamaihd.net/content/sintel/poster.png",
       "backdrop": "https://bitdash-a.akamaihd.net/content/sintel/poster.png",
       "overview": "A lonely young woman searches for her lost baby dragon. Blender Foundation, CC BY 3.0.",
-      "genres": ["Animation", "Fantasy"], "runtimeMinutes": 15, "ageRating": "U/A", "languages": ["English"], "tmdbId": 45745,
+      "genres": [
+        "Animation",
+        "Fantasy"
+      ],
+      "runtimeMinutes": 15,
+      "ageRating": "U/A",
+      "languages": [
+        "English"
+      ],
+      "tmdbId": 45745,
       "streams": [
-        { "name": "HLS (multi-quality, subtitles)", "url": "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8", "type": "HLS" },
-        { "name": "Trailer MP4", "url": "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4", "type": "PROGRESSIVE" }
+        {
+          "name": "HLS (multi-quality, subtitles)",
+          "url": "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8",
+          "type": "HLS"
+        },
+        {
+          "name": "Trailer MP4",
+          "url": "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4",
+          "type": "PROGRESSIVE"
+        }
       ]
     },
     {
-      "id": "tos", "title": "Tears of Steel", "type": "MOVIE", "year": 2012, "rating": 6.0,
+      "id": "tos",
+      "title": "Tears of Steel",
+      "type": "MOVIE",
+      "year": 2012,
+      "rating": 6.0,
       "poster": "https://mango.blender.org/wp-content/uploads/2013/05/01_thom_celia_bridge.jpg",
       "backdrop": "https://mango.blender.org/wp-content/uploads/2013/05/01_thom_celia_bridge.jpg",
       "overview": "Warriors and scientists gather in Amsterdam to save the world from destructive robots. Blender Foundation, CC BY 3.0.",
-      "genres": ["Sci-Fi", "Short"], "runtimeMinutes": 12, "ageRating": "U/A", "languages": ["English"], "tmdbId": 133701,
+      "genres": [
+        "Sci-Fi",
+        "Short"
+      ],
+      "runtimeMinutes": 12,
+      "ageRating": "U/A",
+      "languages": [
+        "English"
+      ],
+      "tmdbId": 133701,
       "streams": [
-        { "name": "HLS (multi-audio, subtitles)", "url": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8", "type": "HLS" },
-        { "name": "MP4 720p", "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov", "type": "PROGRESSIVE" }
+        {
+          "name": "MP4 720p",
+          "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov",
+          "type": "PROGRESSIVE"
+        },
+        {
+          "name": "HLS test stream (has bitrate text burned in)",
+          "url": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
+          "type": "HLS"
+        }
       ]
     },
     {
-      "id": "ed", "title": "Elephants Dream", "type": "MOVIE", "year": 2006, "rating": 5.6,
+      "id": "ed",
+      "title": "Elephants Dream",
+      "type": "MOVIE",
+      "year": 2006,
+      "rating": 5.6,
       "poster": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Elephants_Dream_s5_both.jpg/800px-Elephants_Dream_s5_both.jpg",
       "backdrop": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Elephants_Dream_s5_both.jpg/1280px-Elephants_Dream_s5_both.jpg",
       "overview": "Two men explore a strange, ever-changing machine world. The first Blender open movie, CC BY 2.5.",
-      "genres": ["Animation", "Sci-Fi"], "runtimeMinutes": 11, "ageRating": "U/A", "languages": ["English"], "tmdbId": 9761,
+      "genres": [
+        "Animation",
+        "Sci-Fi"
+      ],
+      "runtimeMinutes": 11,
+      "ageRating": "U/A",
+      "languages": [
+        "English"
+      ],
+      "tmdbId": 9761,
       "streams": [
-        { "name": "MP4", "url": "https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4", "type": "PROGRESSIVE" }
+        {
+          "name": "MP4",
+          "url": "https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4",
+          "type": "PROGRESSIVE"
+        }
       ]
     },
     {
-      "id": "shorts", "title": "Open Movie Shorts", "type": "SERIES", "year": 2012, "rating": 6.4, "badge": "New Season",
+      "id": "shorts",
+      "title": "Open Movie Shorts",
+      "type": "SERIES",
+      "year": 2012,
+      "rating": 6.4,
+      "badge": "New Season",
       "poster": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/800px-Big_buck_bunny_poster_big.jpg",
       "backdrop": "https://mango.blender.org/wp-content/uploads/2013/05/01_thom_celia_bridge.jpg",
       "overview": "The Blender open movies as a series, to try Next Episode, autoplay and Skip Intro. The intro and credits times here are demo values.",
-      "genres": ["Animation", "Anthology"], "ageRating": "U/A", "languages": ["English"],
+      "genres": [
+        "Animation",
+        "Anthology"
+      ],
+      "ageRating": "U/A",
+      "languages": [
+        "English"
+      ],
       "seasons": [
         {
-          "number": 1, "title": "Season 1",
+          "number": 1,
+          "title": "Season 1",
           "episodes": [
-            { "id": "s1e1", "number": 1, "title": "Big Buck Bunny", "runtimeMinutes": 10, "overview": "A giant rabbit takes revenge on three bullies.",
+            {
+              "id": "s1e1",
+              "number": 1,
+              "title": "Big Buck Bunny",
+              "runtimeMinutes": 10,
+              "overview": "A giant rabbit takes revenge on three bullies.",
               "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/640px-Big_buck_bunny_poster_big.jpg",
               "streams": [
-                { "name": "HLS", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "type": "HLS" },
-                { "name": "MP4 180p", "url": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4" }
+                {
+                  "name": "HLS",
+                  "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+                  "type": "HLS"
+                },
+                {
+                  "name": "MP4 180p",
+                  "url": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4"
+                }
               ],
-              "skip": [ { "type": "INTRO", "startMs": 0, "endMs": 22000 }, { "type": "CREDITS", "startMs": 556000, "endMs": 596000 } ] },
-            { "id": "s1e2", "number": 2, "title": "Sintel", "runtimeMinutes": 15, "overview": "A young woman searches for her dragon.",
+              "skip": [
+                {
+                  "type": "INTRO",
+                  "startMs": 0,
+                  "endMs": 22000
+                },
+                {
+                  "type": "CREDITS",
+                  "startMs": 556000,
+                  "endMs": 596000
+                }
+              ]
+            },
+            {
+              "id": "s1e2",
+              "number": 2,
+              "title": "Sintel",
+              "runtimeMinutes": 15,
+              "overview": "A young woman searches for her dragon.",
               "thumbnail": "https://bitdash-a.akamaihd.net/content/sintel/poster.png",
-              "streams": [ { "name": "HLS", "url": "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8", "type": "HLS" } ],
-              "skip": [ { "type": "INTRO", "startMs": 0, "endMs": 15000 }, { "type": "CREDITS", "startMs": 779000, "endMs": 888000 } ] },
-            { "id": "s1e3", "number": 3, "title": "Tears of Steel", "runtimeMinutes": 12, "overview": "Saving the world from robots in Amsterdam.",
+              "streams": [
+                {
+                  "name": "HLS",
+                  "url": "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8",
+                  "type": "HLS"
+                }
+              ],
+              "skip": [
+                {
+                  "type": "INTRO",
+                  "startMs": 0,
+                  "endMs": 15000
+                },
+                {
+                  "type": "CREDITS",
+                  "startMs": 779000,
+                  "endMs": 888000
+                }
+              ]
+            },
+            {
+              "id": "s1e3",
+              "number": 3,
+              "title": "Tears of Steel",
+              "runtimeMinutes": 12,
+              "overview": "Saving the world from robots in Amsterdam.",
               "thumbnail": "https://mango.blender.org/wp-content/uploads/2013/05/01_thom_celia_bridge.jpg",
               "streams": [
-                { "name": "HLS", "url": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8", "type": "HLS" },
-                { "name": "MP4 720p", "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov" }
+                {
+                  "name": "MP4 720p",
+                  "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov"
+                },
+                {
+                  "name": "HLS test stream (has bitrate text burned in)",
+                  "url": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
+                  "type": "HLS"
+                }
               ],
-              "skip": [ { "type": "RECAP", "startMs": 0, "endMs": 12000 }, { "type": "CREDITS", "startMs": 670000, "endMs": 734000 } ] },
-            { "id": "s1e4", "number": 4, "title": "Elephants Dream", "runtimeMinutes": 11, "overview": "Two men in a machine world.",
+              "skip": [
+                {
+                  "type": "RECAP",
+                  "startMs": 0,
+                  "endMs": 12000
+                },
+                {
+                  "type": "CREDITS",
+                  "startMs": 670000,
+                  "endMs": 734000
+                }
+              ]
+            },
+            {
+              "id": "s1e4",
+              "number": 4,
+              "title": "Elephants Dream",
+              "runtimeMinutes": 11,
+              "overview": "Two men in a machine world.",
               "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Elephants_Dream_s5_both.jpg/640px-Elephants_Dream_s5_both.jpg",
-              "streams": [ { "name": "MP4", "url": "https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4" } ],
-              "skip": [ { "type": "CREDITS", "startMs": 585000, "endMs": 654000 } ] }
+              "streams": [
+                {
+                  "name": "MP4",
+                  "url": "https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4"
+                }
+              ],
+              "skip": [
+                {
+                  "type": "CREDITS",
+                  "startMs": 585000,
+                  "endMs": 654000
+                }
+              ]
+            }
           ]
         }
       ]
     },
     {
-      "id": "bipbop", "title": "Apple BipBop (tracks test)", "type": "MOVIE", "year": 2017, "badge": "Test",
+      "id": "bipbop",
+      "title": "Apple BipBop (tracks test)",
+      "type": "MOVIE",
+      "year": 2017,
+      "badge": "Test",
       "overview": "Apple's HLS example stream with several qualities, audio tracks and subtitles. Use it to try the Subtitles, Quality and Audio menus.",
-      "genres": ["Test"], "languages": ["English", "French", "Spanish"],
+      "genres": [
+        "Test"
+      ],
+      "languages": [
+        "English",
+        "French",
+        "Spanish"
+      ],
       "streams": [
-        { "name": "HLS fMP4", "url": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8", "type": "HLS" }
+        {
+          "name": "HLS fMP4",
+          "url": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+          "type": "HLS"
+        }
       ]
     }
   ]

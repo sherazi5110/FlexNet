@@ -189,6 +189,8 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
     var lastInteraction by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     var menu by remember { mutableStateOf<Menu?>(null) }
     var hud by remember { mutableStateOf<Hud?>(null) }
+    // 2 = brightness, 3 = volume: which side slider to flash while swiping.
+    var sideFlash by remember { mutableStateOf<Int?>(null) }
     var hudTick by remember { mutableIntStateOf(0) }
     var scrub by remember { mutableStateOf<Long?>(null) }
     var showNext by remember { mutableStateOf(false) }
@@ -385,7 +387,7 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
             duration = player.duration.coerceAtLeast(0)
             bufferedPos = player.bufferedPosition
             val v = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume
-            if (abs(v - volume) > 0.02f && hud !is Hud.Level) volume = v
+            if (abs(v - volume) > 0.02f && sideFlash == null) volume = v
             val now = SystemClock.uptimeMillis()
             if (player.isPlaying && now - lastSave > 5000) { saveProgress(); lastSave = now }
             delay(250)
@@ -460,11 +462,12 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
         }
     }
     LaunchedEffect(hudTick) {
-        if (hud != null && scrub == null) { delay(800); hud = null }
+        if ((hud != null || sideFlash != null) && scrub == null) { delay(800); hud = null; sideFlash = null }
     }
 
     BackHandler {
         when {
+            menu != null -> menu = null
             showNext -> { showNext = false; nextDismissed = true }
             controlsVisible && isTv -> controlsVisible = false
             else -> back()
@@ -578,12 +581,12 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
                                 2 -> {
                                     c.consume()
                                     applyBrightness(startBrightness - dy / (size.height * 0.75f))
-                                    hud = Hud.Level(Icons.Filled.BrightnessMedium, brightness)
+                                    sideFlash = 2
                                 }
                                 3 -> {
                                     c.consume()
                                     applyVolume(startVolume - dy / (size.height * 0.75f))
-                                    hud = Hud.Level(Icons.AutoMirrored.Filled.VolumeUp, volume)
+                                    sideFlash = 3
                                 }
                             }
                         }
@@ -615,6 +618,20 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
         }
 
         hud?.let { HudView(it, Modifier.align(Alignment.Center)) }
+
+        // While swiping brightness / volume, show only that side's slider (the controls' own
+        // sliders already move when the controls are visible).
+        val flash = sideFlash
+        if (flash != null && !(controlsVisible && settings.showSideSliders)) {
+            val h = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).dp.coerceIn(120.dp, 230.dp)
+            if (flash == 2) {
+                VerticalSlider(brightness, Icons.Filled.BrightnessMedium, "Brightness",
+                    Modifier.align(Alignment.CenterStart).padding(start = 20.dp).height(h), onInteract = ::poke) { applyBrightness(it) }
+            } else {
+                VerticalSlider(volume, Icons.AutoMirrored.Filled.VolumeUp, "Volume",
+                    Modifier.align(Alignment.CenterEnd).padding(end = 20.dp).height(h), onInteract = ::poke) { applyVolume(it) }
+            }
+        }
 
         // Controls
         AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
@@ -673,7 +690,11 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                         if (allEpisodes.isNotEmpty()) PlayerTextButton("Episodes", Icons.Filled.VideoLibrary) { poke(); menu = Menu.EPISODES }
                         nextEpisode?.let { ep -> PlayerTextButton("Next Episode", Icons.Filled.SkipNext) { playEpisode(ep) } }
-                        PlayerTextButton(resize.label, Icons.Filled.AspectRatio) { poke(); menu = Menu.RESIZE }
+                        PlayerTextButton(resize.label, Icons.Filled.AspectRatio) {
+                            // One press moves to the next mode: Fit -> Zoom -> Stretch -> Fit.
+                            poke()
+                            resize = ResizeMode.entries[(resize.ordinal + 1) % ResizeMode.entries.size]
+                        }
                         if (streams.size > 1) {
                             PlayerTextButton(streams.getOrNull(streamIndex)?.let { it.quality ?: it.name } ?: "Source", Icons.Filled.Dns) { poke(); menu = Menu.SOURCE }
                         }
@@ -698,6 +719,18 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
                 onPlay = { playEpisode(next) },
                 onCancel = { showNext = false; nextDismissed = true; nextCountdown = null },
             )
+        }
+
+        if (menu == Menu.EPISODES && details != null) {
+            EpisodesPanel(
+                details = details!!,
+                current = episode,
+                progress = data.episodeProgress,
+                onClose = { menu = null; poke() },
+            ) { ep ->
+                menu = null
+                if (ep.id != episode?.id) playEpisode(ep)
+            }
         }
     }
 
@@ -739,19 +772,12 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
         Menu.SPEED -> ChoiceDialog("Playback speed", listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f), speed, { "${it}x" }, onDismiss = { menu = null }) {
             speed = it; player.setPlaybackSpeed(it); menu = null
         }
-        Menu.RESIZE -> ChoiceDialog("Video size", ResizeMode.entries, resize, { it.label }, onDismiss = { menu = null }) {
-            resize = it; menu = null
-        }
+        Menu.RESIZE -> menu = null
         Menu.SOURCE -> ChoiceDialog("Source", streams.indices.toList(), streamIndex,
             { i -> streams[i].let { s -> listOfNotNull(s.name, s.quality).joinToString(" · ") } }, onDismiss = { menu = null }) {
             streamIndex = it; menu = null
         }
-        Menu.EPISODES -> ChoiceDialog("Episodes", allEpisodes, episode, { "S${it.season}:E${it.number}  ${it.title}" },
-            subtitle = { e -> data.episodeProgress[e.id]?.let { p -> if (p >= 0.95f) "Watched" else "${(p * 100).toInt()}% watched" } },
-            onDismiss = { menu = null }) { ep ->
-            menu = null
-            if (ep.id != episode?.id) playEpisode(ep)
-        }
+        Menu.EPISODES -> Unit // drawn inside the player box as a side panel
         null -> Unit
     }
 }

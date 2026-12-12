@@ -36,11 +36,21 @@ data class ExtensionInfo(
     val source: String,
     val version: String = "",
     val enabled: Boolean = true,
+    /** The repository it was installed from, if any (used for auto-update). */
+    val repoUrl: String = "",
 )
 
 /** A repository lists extensions that can be installed with one click. */
 @Serializable
-data class Repository(val name: String, val description: String = "", val extensions: List<RepoEntry> = emptyList())
+data class Repository(
+    val name: String,
+    val description: String = "",
+    val extensions: List<RepoEntry> = emptyList(),
+    /** Present in CloudStream repositories, whose .cs3 plugins MovieBox cannot run. */
+    val pluginLists: List<String> = emptyList(),
+) {
+    val isCloudStream: Boolean get() = extensions.isEmpty() && pluginLists.isNotEmpty()
+}
 
 @Serializable
 data class RepoEntry(
@@ -92,12 +102,78 @@ class ExtensionManager(
     private val _loading = MutableStateFlow(true)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
+    private val prefs = context.getSharedPreferences("extensions", Context.MODE_PRIVATE)
+    private val _autoUpdate = MutableStateFlow(prefs.getBoolean("auto_update", true))
+    val autoUpdate: StateFlow<Boolean> = _autoUpdate.asStateFlow()
+    private val _lastUpdateReport = MutableStateFlow<String?>(null)
+    val lastUpdateReport: StateFlow<String?> = _lastUpdateReport.asStateFlow()
+
+    fun setAutoUpdate(on: Boolean) {
+        _autoUpdate.value = on
+        prefs.edit().putBoolean("auto_update", on).apply()
+    }
+
     init {
         if (_installed.value.none { it.kind == ExtensionKind.BUILTIN }) {
             _installed.value = listOf(DEMO_INFO) + _installed.value
             persist()
         }
-        scope.launch { reload() }
+        scope.launch {
+            reload()
+            if (_autoUpdate.value) runCatching { updateAll() }
+        }
+    }
+
+    /**
+     * Updates extensions whose repository lists a newer version, and reinstalls any
+     * extension that failed to load (download again from its source). Returns a summary.
+     */
+    suspend fun updateAll(): String = withContext(Dispatchers.IO) {
+        val updated = mutableListOf<String>()
+        val repaired = mutableListOf<String>()
+        val failed = mutableListOf<String>()
+        // 1. Newer versions in saved repositories.
+        for (repo in _repos.value) {
+            val r = runCatching { fetchRepository(repo.url) }.getOrNull() ?: continue
+            for (entry in r.extensions) {
+                val ext = _installed.value.firstOrNull { it.source == entry.url || (it.repoUrl == repo.url && it.name == entry.name) }
+                    ?: continue
+                if (entry.version.isNotBlank() && entry.version != ext.version) {
+                    runCatching { reinstall(ext, entry.url, entry.version, repo.url) }
+                        .onSuccess { updated += ext.name }.onFailure { failed += ext.name }
+                }
+            }
+        }
+        // 2. Broken extensions: uninstall and install again from their source.
+        for (ext in _installed.value) {
+            if (ext.kind == ExtensionKind.BUILTIN || !ext.enabled || ext.id !in _errors.value) continue
+            if (!ext.source.startsWith("http")) { failed += ext.name; continue }
+            runCatching { reinstall(ext, ext.source, ext.version, ext.repoUrl) }
+                .onSuccess { if (ext.id !in _errors.value) repaired += ext.name else failed += ext.name }
+                .onFailure { failed += ext.name }
+        }
+        if (updated.isNotEmpty() || repaired.isNotEmpty()) reload()
+        val report = buildList {
+            if (updated.isNotEmpty()) add("Updated: ${updated.joinToString()}")
+            if (repaired.isNotEmpty()) add("Repaired: ${repaired.joinToString()}")
+            if (failed.isNotEmpty()) add("Still failing: ${failed.joinToString()}")
+        }.joinToString("\n").ifEmpty { "Everything is up to date" }
+        _lastUpdateReport.value = report
+        report
+    }
+
+    private suspend fun reinstall(ext: ExtensionInfo, url: String, version: String, repoUrl: String) {
+        when (ext.kind) {
+            ExtensionKind.PLUGIN -> {
+                File(pluginDir, ext.id).let { it.setWritable(true); it.delete() }
+                installPluginFromUrl(url, version, repoUrl)
+            }
+            ExtensionKind.CATALOG -> {
+                File(catalogDir, "${safe(ext.id)}.json").delete()
+                installCatalog(url, version, repoUrl)
+            }
+            ExtensionKind.BUILTIN -> Unit
+        }
     }
 
     fun provider(id: String): MediaProvider? = _providers.value.firstOrNull { it.provider.id == id }?.provider
@@ -168,33 +244,33 @@ class ExtensionManager(
     }
 
     /** Installs a JSON catalog from a URL. Returns its name. */
-    suspend fun installCatalog(url: String): String = withContext(Dispatchers.IO) {
+    suspend fun installCatalog(url: String, version: String = "", repoUrl: String = ""): String = withContext(Dispatchers.IO) {
         val text = download(url)
         val catalog = json.decodeFromString<Catalog>(text)
         File(catalogDir, "${safe(catalog.id)}.json").writeText(text)
-        addOrReplace(ExtensionInfo(catalog.id, catalog.name, ExtensionKind.CATALOG, url))
+        addOrReplace(ExtensionInfo(catalog.id, catalog.name, ExtensionKind.CATALOG, url, version, repoUrl = repoUrl))
         reload()
         catalog.name
     }
 
-    suspend fun installPluginFromUrl(url: String, version: String = ""): String = withContext(Dispatchers.IO) {
+    suspend fun installPluginFromUrl(url: String, version: String = "", repoUrl: String = ""): String = withContext(Dispatchers.IO) {
         val name = safe(Uri.parse(url).lastPathSegment ?: "plugin.jar").let { if (it.endsWith(".jar") || it.endsWith(".apk")) it else "$it.jar" }
-        installPluginBytes(name, downloadBytes(url), url, version)
+        installPluginBytes(name, downloadBytes(url), url, version, repoUrl)
     }
 
     suspend fun installPluginFromFile(uri: Uri): String = withContext(Dispatchers.IO) {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IOException("Cannot read file")
         val name = safe(uri.lastPathSegment?.substringAfterLast('/') ?: "plugin.jar").let { if (it.endsWith(".jar") || it.endsWith(".apk")) it else "$it.jar" }
-        installPluginBytes(name, bytes, name, "")
+        installPluginBytes(name, bytes, name, "", "")
     }
 
-    private suspend fun installPluginBytes(fileName: String, bytes: ByteArray, source: String, version: String): String {
+    private suspend fun installPluginBytes(fileName: String, bytes: ByteArray, source: String, version: String, repoUrl: String): String {
         val target = File(pluginDir, fileName)
         if (target.exists()) { target.setWritable(true); target.delete() }
         target.writeBytes(bytes)
         val providers = runCatching { loadPlugin(target) }.getOrElse { target.delete(); throw it }
         val name = providers.joinToString { it.name }
-        addOrReplace(ExtensionInfo(fileName, name, ExtensionKind.PLUGIN, source, version))
+        addOrReplace(ExtensionInfo(fileName, name, ExtensionKind.PLUGIN, source, version, repoUrl = repoUrl))
         reload()
         return name
     }
@@ -236,9 +312,9 @@ class ExtensionManager(
         persist()
     }
 
-    suspend fun install(entry: RepoEntry): String = when (entry.kind) {
-        ExtensionKind.CATALOG -> installCatalog(entry.url)
-        else -> installPluginFromUrl(entry.url, entry.version)
+    suspend fun install(entry: RepoEntry, repoUrl: String = ""): String = when (entry.kind) {
+        ExtensionKind.CATALOG -> installCatalog(entry.url, entry.version, repoUrl)
+        else -> installPluginFromUrl(entry.url, entry.version, repoUrl)
     }
 
     companion object {
