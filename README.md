@@ -1,6 +1,6 @@
-# MovieBox
+# FlexNet
 
-An Android TV and phone/tablet streaming app with a plugin system. Media3 ExoPlayer is built in, and you add your own content sources as extensions. The app comes with one built-in demo extension that plays the Blender open movies, which are Creative Commons licensed.
+An Android TV and phone/tablet streaming app. Media3 ExoPlayer is built in, and content comes from **CloudStream extensions** (`.cs3`), which you install from CloudStream repositories. FlexNet ships with no content of its own.
 
 Every screen works with touch and with a TV remote's D-pad.
 
@@ -17,10 +17,14 @@ Every screen works with touch and with a TV remote's D-pad.
 - With a remote and the controls hidden: Left/Right seek, OK opens the controls (or skips the intro), and the media keys work.
 - Resumes where you left off.
 
-**Skip segments** are looked up in this order:
-1. the extension itself (`MediaProvider.skipSegments`), for example a Jellyfin server running Intro Skipper,
+**Skip Intro / Recap / Credits** works for movies, series and anime. Segments are looked up in this order:
+1. the extension itself, if it provides them,
 2. [TheIntroDB](https://theintrodb.org), using `GET https://api.theintrodb.org/v4/media?tmdb_id=…&season=…&episode=…`. This needs `tmdbId` or `imdbId`. An API key is optional and is set in Settings.
 3. [AniSkip](https://api.aniskip.com), using `GET /v2/skip-times/{malId}/{episode}`. This needs `malId`.
+
+Extensions often don't provide these ids. The IMDb metadata lookup (below) fills them in.
+
+**IMDb metadata**: when a title opens, FlexNet looks it up on IMDb through [Cinemeta](https://v3-cinemeta.strem.io), which serves IMDb data as JSON with no key. It adds the IMDb id and **IMDb rating** (shown as a yellow IMDb badge), the TMDB id, plot, genres, cast, runtime, and episode titles, plots and stills. For anime it also finds the MyAnimeList id through [Jikan](https://jikan.moe), which AniSkip needs. It only fills fields the extension left empty. You can turn it off in **Settings → Metadata → IMDb metadata**.
 
 **Profiles**: "Who's watching?" screen, add/edit/delete profiles with a name, colour and emoji avatar. Each profile has its own settings, history, Continue Watching, Up next and My List.
 
@@ -30,63 +34,30 @@ Every screen works with touch and with a TV remote's D-pad.
 
 **Settings**: Appearance (accent colour, AMOLED black, poster size, ratings/titles on posters, hero banner, focus zoom), Player & playback (all of the options above, plus preferred audio and subtitle language, max quality, subtitle size) and Extensions.
 
-**Extensions page**: Installed and Repositories tabs, installing from a catalog URL, plugin URL or plugin file, plus enable/disable, remove and reload.
+**Extensions page**: Installed and Repositories tabs. You can add a CloudStream repository and install, update or reinstall its extensions, or install a `.cs3` from a URL or a file. Extensions can be enabled, disabled, removed and reloaded, and they auto-update from their repositories.
 
-## Extensions
+## Extensions (CloudStream)
 
-There are two kinds of extension.
+FlexNet runs [CloudStream](https://github.com/recloudstream/cloudstream) extensions. Add a repository in **Extensions → Add repository**. All of these work:
 
-### 1. JSON catalog (no code)
+- a `repo.json` URL, e.g. `https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json`
+- a `cloudstreamrepo://…` or `https://cs.repo/?…` link
+- a repository short code, which is resolved through cutt.ly, or through py.md when it starts with `!`
 
-Host a JSON file and add it with **Extensions → Catalog URL**. The format matches [`app/src/main/assets/demo_catalog.json`](app/src/main/assets/demo_catalog.json):
+Then open the **Repositories** tab, press **Browse** and install extensions. You can also install a single `.cs3` with **Extension URL** or **Extension file**.
 
-```json
-{
-  "id": "my-catalog",
-  "name": "My Catalog",
-  "sections": [ { "title": "Movies", "items": ["m1"] } ],
-  "items": [
-    {
-      "id": "m1", "title": "Title", "type": "MOVIE", "year": 2024, "rating": 7.2,
-      "poster": "https://…/poster.jpg", "backdrop": "https://…/backdrop.jpg",
-      "overview": "…", "genres": ["Drama"], "runtimeMinutes": 100, "tmdbId": 12345,
-      "streams": [
-        { "name": "1080p", "url": "https://…/master.m3u8", "type": "HLS",
-          "headers": { "Referer": "https://…" },
-          "subtitles": [ { "url": "https://…/en.vtt", "language": "en" } ] }
-      ],
-      "skip": [ { "type": "INTRO", "startMs": 30000, "endMs": 95000 } ]
-    }
-  ]
-}
-```
+How it works:
 
-A series uses `"type": "SERIES"` and `"seasons": [{ "number": 1, "episodes": [{ "id", "number", "title", "thumbnail", "streams", "skip" }] }]`.
+- The app bundles CloudStream's extension library (`com.github.recloudstream.cloudstream:library-android`, set by `cloudstreamVersion` in [`app/build.gradle.kts`](app/build.gradle.kts)). It also provides the few classes that CloudStream keeps in its app instead of the library: `plugins.Plugin`, `CloudStreamApp` / `AcraApplication` (context and key storage), `utils.DataStore` and `CommonActivity.showToast`.
+- A `.cs3` file is loaded the way CloudStream loads it. FlexNet reads `manifest.json`, loads `classes.dex`, creates `pluginClassName` and calls `load(context)`.
+- Each `MainAPI` the extension registers shows up as a source in the extension picker on Home and Search ([`CloudStreamProvider`](app/src/main/kotlin/app/flexnet/ext/cloudstream/CloudStreamProvider.kt)). Its home rows, search, details, episodes, links and subtitles are all mapped. Built-in and extension-registered extractors work as they do in CloudStream.
+- Not supported: torrent and magnet links, and extension settings screens that need CloudStream's own UI classes. Those show an error instead of opening. For anime offered both subbed and dubbed, FlexNet shows the subbed episodes.
 
-### 2. Plugin (Kotlin code)
-
-Implement `app.moviebox.api.MediaProvider` from the [`provider-api`](provider-api) module. Use the `ProviderHost` passed to `attach()` for HTTP requests. See [`sample-plugin`](sample-plugin) for a working example.
-
-```bash
-export ANDROID_HOME=/path/to/android-sdk
-./gradlew :sample-plugin:dexJar      # → sample-plugin/build/plugin/sample-plugin.jar
-```
-
-Install the jar with **Extensions → Plugin file**, or host it and use **Plugin URL**. Plugins must depend on `provider-api` with `compileOnly` and must list their class in `META-INF/services/app.moviebox.api.MediaProvider`. A plugin runs code inside the app, so only install plugins you trust.
-
-### Repositories
-
-A repository is a JSON list of installable extensions:
-
-```json
-{ "name": "My repo", "description": "…",
-  "extensions": [ { "name": "My Plugin", "url": "https://…/my-plugin.jar", "kind": "PLUGIN", "version": "1.0" },
-                  { "name": "My Catalog", "url": "https://…/catalog.json", "kind": "CATALOG" } ] }
-```
+Extensions run code inside the app. Only install extensions from repositories you trust. CloudStream and its library are GPL-3.0 licensed.
 
 ## Build
 
-Requires JDK 17+ and the Android SDK (platform 35).
+Requires JDK 17+ and the Android SDK (platform 35). Dependencies come from Google, Maven Central and JitPack (for the CloudStream library).
 
 ```bash
 ./gradlew :app:assembleRelease            # app/build/outputs/apk/release/app-release.apk (debug-signed)

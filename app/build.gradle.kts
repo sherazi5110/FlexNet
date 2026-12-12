@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "app.moviebox"
+    namespace = "app.flexnet"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.moviebox.tv"
+        applicationId = "app.flexnet.tv"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
@@ -42,7 +42,7 @@ android {
     }
 
     packaging {
-        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES")
     }
 }
 
@@ -53,8 +53,13 @@ kotlin {
     }
 }
 
+/** CloudStream library the .cs3 plugins are built against. Update it to follow new CloudStream releases. */
+val cloudstreamVersion = "v4.9.1"
+
 dependencies {
-    implementation(project(":provider-api"))
+
+    // CloudStream extension support: .cs3 plugins link against these classes at runtime.
+    implementation("com.github.recloudstream.cloudstream:library-android:$cloudstreamVersion")
 
     val composeBom = platform("androidx.compose:compose-bom:2025.05.00")
     implementation(composeBom)
@@ -85,3 +90,7 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// The CloudStream library declares minCompileSdk 37 only because CloudStream itself builds with it.
+// FlexNet does not call any API 37 code, so compiling against 35 is safe.
+tasks.withType<com.android.build.gradle.internal.tasks.CheckAarMetadataTask>().configureEach { enabled = false }

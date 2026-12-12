@@ -12,7 +12,9 @@ dependencyResolutionManagement {
         google()
         maven("https://maven-central.storage-download.googleapis.com/maven2")
         mavenCentral()
+        // CloudStream's extension library and its dependencies (NiceHttp, NewPipeExtractor).
+        maven("https://jitpack.io") { content { includeGroupByRegex("com\\.github\\..*") } }
     }
 }
-rootProject.name = "MovieBox"
-include(":provider-api", ":app", ":sample-plugin")
+rootProject.name = "FlexNet"
+include(":app")
