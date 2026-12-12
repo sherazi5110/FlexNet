@@ -1,4 +1,4 @@
-# MovieBox
+# FlexNet
 
 An Android TV and phone/tablet streaming app with a plugin system. Media3 ExoPlayer is built in, and you add your own content sources as extensions. The app comes with one built-in demo extension that plays the Blender open movies, which are Creative Commons licensed.
 
