@@ -121,6 +121,10 @@ fun SettingsScreen(navigate: (String) -> Unit) {
 
         SettingHeader("About")
         Text("FlexNet 1.0.0", color = Color(0xFFA8A8B0), modifier = Modifier.padding(horizontal = 16.dp))
+        Text(
+            "Logo font: Graphique, from oNline Web Fonts (onlinewebfonts.com), licensed under CC BY 3.0.",
+            color = Color(0xFF8E8E96), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp),
+        )
     }
 
     if (editKey) {
@@ -155,6 +159,10 @@ fun AppearanceScreen() {
                 }
             }
         }
+        SettingHeader("Startup")
+        val intro by graph.introEnabled.collectAsState()
+        SettingToggle("Startup animation", "Play the FlexNet logo animation when the app opens", intro) { graph.setIntroEnabled(it) }
+
         SettingHeader("Theme")
         SettingToggle("AMOLED black", "Pure black background", s.amoledBlack) { v -> set { it.copy(amoledBlack = v) } }
         SettingToggle("Zoom focused items", "Cards grow slightly when selected with the remote", s.focusZoom) { v -> set { it.copy(focusZoom = v) } }

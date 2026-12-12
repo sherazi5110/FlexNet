@@ -70,7 +70,8 @@ fun ProfilesScreen(onPicked: () -> Unit, onEdit: (String) -> Unit) {
         Modifier.fillMaxSize().background(Color(0xFF0C0C0F)).verticalScroll(rememberScrollState()).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(40.dp))
+        app.flexnet.ui.theme.Wordmark(Modifier.align(Alignment.Start))
+        Spacer(Modifier.height(24.dp))
         Text(if (manage) "Manage profiles" else "Who's watching?", color = Color.White, style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(36.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(24.dp)) {

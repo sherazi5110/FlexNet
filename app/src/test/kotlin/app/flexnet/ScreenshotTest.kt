@@ -8,6 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -123,4 +127,35 @@ class ScreenshotTest {
 
     @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
     @Test fun playerPhone() = shot("13_player_phone") { PlayerScreen(shortsKey, episode2) {} }
+
+    /** Frames of the startup animation at key moments. */
+    @Test fun intro() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { Shell { app.flexnet.ui.intro.IntroScreen {} } }
+        var at = 0L
+        for (ms in listOf(350L, 650L, 1500L, 2250L, 2500L, 2800L, 3250L, 3700L)) {
+            rule.mainClock.advanceTimeBy(ms - at)
+            at = ms
+            rule.onRoot().captureRoboImage("build/outputs/roborazzi/intro_%04d.png".format(ms))
+        }
+    }
+
+    /** Launcher icon, Android TV banner and wordmark. */
+    @Test fun logo() = shot("15_logo") {
+        Row(
+            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF202024)),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            val icon = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground)
+            Box(
+                Modifier.size(200.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(androidx.compose.ui.graphics.Color(0xFF0C0C0F)),
+            ) { androidx.compose.foundation.Image(icon, null, Modifier.fillMaxSize()) }
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(R.drawable.banner), null, Modifier.size(320.dp, 180.dp),
+            )
+            app.flexnet.ui.theme.Wordmark(height = 80.dp)
+        }
+    }
 }

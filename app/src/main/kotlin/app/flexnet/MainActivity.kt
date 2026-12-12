@@ -32,6 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import app.flexnet.ui.intro.IntroScreen
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -99,8 +107,11 @@ private fun AppRoot() {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val fullScreen = route == null || route == Routes.PLAYER || route == Routes.PROFILES || route == Routes.PROFILE_EDIT
-    val start = if (!graph.profilePickedThisSession && graph.profiles.profiles.value.profiles.size > 1) Routes.PROFILES else Routes.HOME
+    // Every launch: the logo animation, then "Who's watching?".
+    val start = if (!graph.profilePickedThisSession) Routes.PROFILES else Routes.HOME
+    var showIntro by remember { mutableStateOf(!graph.introPlayedThisSession && graph.introEnabled.value) }
 
+    Box(Modifier.fillMaxSize()) {
     Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (!fullScreen) SideRail(nav, route)
         Box(Modifier.fillMaxSize()) {
@@ -154,6 +165,14 @@ private fun AppRoot() {
             }
         }
     }
+    // The intro sits on top and fades out to reveal "Who's watching?".
+    AnimatedVisibility(showIntro, enter = EnterTransition.None, exit = fadeOut(tween(450))) {
+        IntroScreen {
+            graph.introPlayedThisSession = true
+            showIntro = false
+        }
+    }
+    }
 }
 
 @Composable
@@ -178,6 +197,8 @@ private fun SideRail(nav: NavHostController, route: String?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        Text("F", color = Color(0xFFE50914), fontFamily = app.flexnet.ui.theme.LogoFont, fontSize = 34.sp)
+        Spacer(Modifier.height(10.dp))
         profile?.let { p ->
             Box(Modifier.tvClickable(RoundedCornerShape(8.dp)) { nav.navigate(Routes.PROFILES) }.padding(4.dp)) {
                 Avatar(p, 40)

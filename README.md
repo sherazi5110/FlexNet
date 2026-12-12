@@ -4,6 +4,8 @@ An Android TV and phone/tablet streaming app. Media3 ExoPlayer is built in, and 
 
 Every screen works with touch and with a TV remote's D-pad.
 
+**Startup:** on launch, the FlexNet logo animation plays. The "F" builds up stroke by stroke, the camera dives into it, and it bursts into streaks of coloured light that collapse into one red beam. Then "Who's watching?" opens so you can pick a profile. A tap or any key skips the animation, and **Settings → Appearance → Startup animation** turns it off.
+
 ## Features
 
 **Player**
@@ -72,3 +74,7 @@ Every APK, debug and release, is signed with the same FlexNet key, so builds ins
 - **GitHub Actions** reads the repository secrets `FLEXNET_KEYSTORE_BASE64` (the .jks file, base64-encoded), `FLEXNET_STORE_PASSWORD`, `FLEXNET_KEY_ALIAS` and `FLEXNET_KEY_PASSWORD`.
 
 Pushing a tag such as `v1.0.0` runs [`.github/workflows/release.yml`](.github/workflows/release.yml). It runs the tests, builds both APKs, checks that they share one signing certificate and publishes them as a GitHub release. Bump `versionCode` and `versionName` in `app/build.gradle.kts` before tagging a new version.
+
+## Credits
+
+The logo font is Graphique (`app/src/main/res/font/graphique.ttf`), from [oNline Web Fonts](http://www.onlinewebfonts.com), licensed under CC BY 3.0. The launcher icon, TV banner and wordmark (`res/drawable/ic_launcher_foreground.xml`, `banner.xml`, `logo_wordmark.xml`, `splash_icon.xml`) are traced from its glyphs.

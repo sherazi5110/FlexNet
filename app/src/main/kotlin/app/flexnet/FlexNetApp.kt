@@ -50,8 +50,17 @@ class AppGraph(context: Context) {
     val metadata = app.flexnet.meta.MetadataService(http)
     val cache = MediaCache(this)
 
-    /** Show the "Who's watching?" screen once per app start when there are several profiles. */
+    /** The "Who's watching?" screen is shown on every app start. */
     var profilePickedThisSession = false
+
+    /** The startup logo animation plays once per app start. */
+    var introPlayedThisSession = false
+    val introEnabled = MutableStateFlow(prefs.getBoolean("intro", true))
+
+    fun setIntroEnabled(on: Boolean) {
+        introEnabled.value = on
+        prefs.edit().putBoolean("intro", on).apply()
+    }
 }
 
 /** Remembers the items the UI has shown, so screens can be opened by key. */

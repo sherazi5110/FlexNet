@@ -5,10 +5,14 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
 import app.flexnet.data.ProfileSettings
 
 val Accents = listOf(
@@ -63,4 +67,17 @@ fun FlexNetTheme(settings: ProfileSettings, content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(LocalAppearance provides settings) {
         MaterialTheme(colorScheme = colors, typography = type, content = content)
     }
+}
+
+/** The logo font (Graphique, res/font/graphique.ttf). Capitals only, with a built-in block shadow. */
+val LogoFont = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(app.flexnet.R.font.graphique))
+
+/** The FlexNet wordmark: the logo font's glyphs, traced into res/drawable/logo_wordmark.xml. */
+@Composable
+fun Wordmark(modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 40.dp) {
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(app.flexnet.R.drawable.logo_wordmark),
+        contentDescription = "FlexNet",
+        modifier = modifier.height(height).aspectRatio(3f),
+    )
 }
