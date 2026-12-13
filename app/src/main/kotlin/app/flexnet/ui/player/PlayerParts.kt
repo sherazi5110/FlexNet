@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -291,10 +292,12 @@ fun NextUpCard(
     onCancel: () -> Unit,
 ) {
     var left by remember(episode.id) { mutableIntStateOf(countdownSeconds ?: 0) }
+    // The countdown always plays the episode it is showing, even if the card is recomposed.
+    val play by rememberUpdatedState(onPlay)
     if (countdownSeconds != null) {
         LaunchedEffect(episode.id) {
             while (left > 0) { delay(1000); left-- }
-            onPlay()
+            play()
         }
     }
     val accent = MaterialTheme.colorScheme.primary
