@@ -6,7 +6,9 @@
 
 FlexNet is a streaming app built around a full-featured Media3 (ExoPlayer) player. Content comes from **CloudStream extensions** (`.cs3`), which you install from CloudStream repositories. FlexNet ships with no content of its own.
 
-Every screen works with touch and with a TV remote's D-pad. It runs on Android 6.0 (API 23) and newer.
+Every screen works with touch and with a TV remote's D-pad. The layout follows the screen: phones get a top bar, a poster-style banner card and a bottom bar (Home, Search, Library, My FlexNet); portrait tablets keep the wide banner with the same bars; TVs and landscape screens use the side rail. It runs on Android 6.0 (API 23) and newer.
+
+<p align="center"><img src="docs/screenshots/home.jpg" width="100%" alt="Home: sliding banner, Top 10 row and landscape rows"></p>
 
 <p align="center">
   <img src="docs/screenshots/profiles.png" width="49%" alt="Who's watching?">
@@ -38,7 +40,7 @@ Every FlexNet APK is signed with the same key, so a newer version installs over 
 ## Quick start
 
 1. Launch FlexNet. After the logo animation, pick or create a profile on **Who's watching?**.
-2. Go to **Extensions → Add repository** and enter a CloudStream repository, for example the official one:
+2. Go to **Settings → CloudStream extensions → Add repository** and enter a CloudStream repository, for example the official one:
    `https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json`
 3. Open the **Repositories** tab, press **Browse** and **Install** the extensions you want.
 4. Go back to **Home** and choose a source with the extension picker at the top right. **Search** covers the selected source.
@@ -79,7 +81,7 @@ Extensions often don't provide these ids. The IMDb metadata lookup (below) fills
 
 **Profiles**: "Who's watching?" screen, add/edit/delete profiles with a name, colour and emoji avatar. Each profile has its own settings, history, Continue Watching, Up next and My List.
 
-**Home**: hero banner, Continue Watching with progress bars, Up next, My List and the rows of the selected extension. Use the extension picker at the top right to switch extensions.
+**Home**: big banners that slide automatically through the extension's trending movies and series (swipe to change; backdrops and title logos come from IMDb metadata when the extension has none), Continue Watching with progress bars, Up next, My List and the rows of the selected extension. Each row uses portrait or landscape cards to match the images the extension provides, and "Top 10" rows show large 1–10 ranks next to each poster. Use the extension picker at the top right to switch extensions.
 
 **Search**: searches only the extension selected in the chip row.
 

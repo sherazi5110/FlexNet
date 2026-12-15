@@ -1,5 +1,6 @@
 package app.flexnet
 
+import com.lagradost.cloudstream3.HomePageList
 import com.lagradost.cloudstream3.HomePageResponse
 import com.lagradost.cloudstream3.LoadResponse
 import com.lagradost.cloudstream3.MainAPI
@@ -26,7 +27,11 @@ class FakeSite : MainAPI() {
     override var mainUrl = "https://fake.example"
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
-    override val mainPage = mainPageOf("popular" to "Popular", "new" to "New releases")
+    override val mainPage = mainPageOf(
+        "trending" to "Trending Now",
+        "top10" to "Top 10 Movies Today",
+        "new" to "New releases",
+    )
 
     private val blender = "https://download.blender.org/demo/movies"
 
@@ -38,8 +43,14 @@ class FakeSite : MainAPI() {
         newTvSeriesSearchResponse("Open Shorts", "$mainUrl/series/shorts", TvType.TvSeries) { year = 2010 },
     )
 
-    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse =
-        newHomePageResponse(request.name, titles())
+    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse = when (request.data) {
+        "top10" -> newHomePageResponse(request.name, (1..10).map { i -> titles()[i % 2] }.mapIndexed { i, t ->
+            newMovieSearchResponse("${t.name} $i", "${t.url}?rank=$i", TvType.Movie) { posterUrl = t.posterUrl }
+        })
+        // A row the extension marks as landscape.
+        "new" -> newHomePageResponse(HomePageList(request.name, titles(), isHorizontalImages = true), hasNext = false)
+        else -> newHomePageResponse(request.name, titles())
+    }
 
     override suspend fun search(query: String): List<SearchResponse> =
         titles().filter { it.name.contains(query, ignoreCase = true) }

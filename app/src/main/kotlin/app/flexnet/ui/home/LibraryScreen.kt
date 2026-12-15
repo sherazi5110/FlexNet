@@ -27,12 +27,12 @@ import app.flexnet.ui.theme.LocalAppearance
 fun LibraryScreen(openDetails: (String) -> Unit, play: (String, String?) -> Unit) {
     val graph = LocalGraph.current
     val data by graph.profiles.data.collectAsState()
-    val w = LocalAppearance.current.posterSize.widthDp
+    val w = app.flexnet.ui.theme.gridPosterWidth().value.toInt()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(w.dp),
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(app.flexnet.ui.theme.pageMargin()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {

@@ -49,6 +49,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.flexnet.LocalGraph
+import app.flexnet.ui.theme.FormFactor
+import app.flexnet.ui.theme.formFactor
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.sp
 import app.flexnet.api.HomeSection
 import app.flexnet.api.MediaItem
 import app.flexnet.data.HistoryEntry
@@ -140,18 +144,25 @@ fun HomeScreen(
         loading = false
     }
 
+    val form = formFactor()
+    val topBar = form != FormFactor.WIDE
+    val shown = sections
     val continueWatching = data.history.filter { !it.upNext && !it.finished }
     val upNext = data.history.filter { it.upNext }
-    val hero = sections.firstOrNull()?.items?.firstOrNull { it.backdrop != null } ?: sections.firstOrNull()?.items?.firstOrNull()
+    val banner = remember(shown) { bannerItems(shown) }
     val open = { item: MediaItem -> openDetails(graph.cache.put(item)) }
 
+    Column(Modifier.fillMaxSize()) {
+    if (topBar) HomeTopBar(current, onManage = openExtensions)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
         item(key = "top") {
-            if (hero != null && data.settings.showHero) {
-                Hero(hero, current, onPlay = {
-                    val key = graph.cache.put(hero)
-                    play(key, graph.profiles.history(hero)?.episodeId)
-                }, onInfo = { open(hero) }, onManage = openExtensions)
+            if (banner.isNotEmpty() && data.settings.showHero) {
+                HeroCarousel(banner, current, onPlay = { item ->
+                    val key = graph.cache.put(item)
+                    play(key, graph.profiles.history(item)?.episodeId)
+                }, onInfo = { open(it) }, onManage = openExtensions, compact = form == FormFactor.PHONE, showPicker = !topBar)
+            } else if (topBar) {
+                Spacer(Modifier.height(8.dp))
             } else {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Home", color = Color.White, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
@@ -182,7 +193,30 @@ fun HomeScreen(
             error != null -> item(key = "error") {
                 Message("Couldn't load ${current.provider.name}", error!!, "Retry") { reloadTick++ }
             }
-            else -> items(sections, key = { "s_" + it.title }) { s -> PosterRow(s.title, s.items) { open(it) } }
+            else -> items(shown, key = { "s_" + it.title }) { s ->
+                if (isTop10(s.title)) Top10Row(s.title, s.items) { open(it) }
+                else PosterRow(s.title, s.items, horizontal = s.horizontal) { open(it) }
+            }
+        }
+    }
+    }
+}
+
+/** Phone / portrait tablet top bar: logo and extension picker. */
+@Composable
+private fun HomeTopBar(current: LoadedProvider?, onManage: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("F", color = Color(0xFFE50914), fontFamily = app.flexnet.ui.theme.LogoFont, fontSize = 30.sp)
+            Spacer(Modifier.width(10.dp))
+            Text("For You", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            ProviderPicker(current, onManage = onManage)
         }
     }
 }
@@ -198,7 +232,7 @@ private fun WideRow(
     Column(Modifier.padding(vertical = 10.dp)) {
         SectionTitle(title)
         Spacer(Modifier.height(10.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = app.flexnet.ui.theme.pageMargin(), vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(entries, key = { it.key }) { e ->
                 WideCard(
                     title = e.item.title,
@@ -207,42 +241,6 @@ private fun WideRow(
                     progress = if (e.upNext) null else e.progress,
                     onLongClick = { onRemove(e) },
                 ) { play(graph.cache.put(e.item), e.episodeId) }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Hero(item: MediaItem, current: LoadedProvider?, onPlay: () -> Unit, onInfo: () -> Unit, onManage: () -> Unit) {
-    val graph = LocalGraph.current
-    val data by graph.profiles.data.collectAsState()
-    val inList = data.myList.any { itemKey(it) == itemKey(item) }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-        val h = (maxWidth * 0.5f).coerceIn(340.dp, 560.dp).coerceAtMost(maxOf(screenH * 0.72f, 340.dp))
-        Box(Modifier.fillMaxWidth().height(h)) {
-            NetImage(item.backdrop ?: item.poster, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, placeholderIcon = false)
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0xE6000000), 0.6f to Color(0x33000000), 1f to Color.Transparent)))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to MaterialTheme.colorScheme.background)))
-            ProviderPicker(current, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(20.dp), onManage = onManage)
-            Column(
-                Modifier.align(Alignment.BottomStart).padding(start = 32.dp, end = 32.dp, bottom = 24.dp).widthIn(max = 640.dp),
-            ) {
-                Text(item.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item.year?.let { MetaChip(it.toString()) }
-                    MetaChip(item.type.name.lowercase().replaceFirstChar(Char::uppercase), outlined = true)
-                    item.rating?.let { if (it > 0) RatingBadge(it) }
-                    item.badge?.let { MetaChip(it, color = MaterialTheme.colorScheme.secondary) }
-                }
-                Spacer(Modifier.height(18.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AppButton("Play", Icons.Filled.PlayArrow, primary = true, onClick = onPlay)
-                    AppButton(if (inList) "My List" else "My List", if (inList) Icons.Filled.Check else Icons.Filled.Add) { graph.profiles.toggleMyList(item) }
-                    AppButton("More Info", Icons.Filled.Info, onClick = onInfo)
-                }
             }
         }
     }

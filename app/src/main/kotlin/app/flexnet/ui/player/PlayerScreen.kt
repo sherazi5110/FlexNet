@@ -162,6 +162,9 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
     var streams by remember { mutableStateOf<List<StreamSource>>(emptyList()) }
     var streamIndex by remember { mutableIntStateOf(0) }
     var segments by remember { mutableStateOf<List<SkipSegment>>(emptyList()) }
+    // The episode whose media is in the player. Null while switching, so the old episode's
+    // position, duration and credits can't trigger anything for the new one.
+    var loadedEpisodeId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loadingStreams by remember { mutableStateOf(true) }
 
@@ -241,6 +244,8 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
 
     fun saveProgress() {
         val d = details ?: return
+        // While switching episodes the player still holds the previous one.
+        if (loadedEpisodeId == null || loadedEpisodeId != (episode?.id ?: "")) return
         val dur = player.duration
         if (dur <= 0) return
         graph.profiles.saveProgress(d.item, episode, player.currentPosition, dur)
@@ -272,6 +277,7 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
         } else saveProgress()
         showNext = false; nextDismissed = false; nextCountdown = null
         skipped.clear()
+        loadedEpisodeId = null; segments = emptyList(); position = 0L; duration = 0L
         episode = ep
     }
 
@@ -293,7 +299,10 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
         val d = details ?: return@LaunchedEffect
         val p = graph.extensions.provider(d.item.providerId) ?: run { error = "Extension not available"; return@LaunchedEffect }
         loadingStreams = true; error = null; segments = emptyList(); streams = emptyList()
+        loadedEpisodeId = null
         player.stop()
+        // Also drop the old media, so position and duration don't carry over to the new episode.
+        player.clearMediaItems()
         runCatching { p.streams(d, episode) }
             .onSuccess { list ->
                 if (list.isEmpty()) error = "No streams found" else { streamIndex = 0; streams = list }
@@ -343,14 +352,16 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
             player.prepare()
             player.playWhenReady = true
         }
+        loadedEpisodeId = episode?.id ?: ""
     }
 
     // Skip segments, once the duration is known.
     val durationKnown = duration > 0
-    LaunchedEffect(details, episode, durationKnown) {
+    val mediaReady = loadedEpisodeId != null && loadedEpisodeId == (episode?.id ?: "")
+    LaunchedEffect(details, episode, durationKnown, mediaReady) {
         val d = details ?: return@LaunchedEffect
         val p = provider ?: return@LaunchedEffect
-        if (!durationKnown) return@LaunchedEffect
+        if (!durationKnown || !mediaReady) return@LaunchedEffect
         segments = runCatching { graph.skip.segments(p, d, episode, player.duration) }.getOrDefault(emptyList())
     }
 
@@ -364,6 +375,8 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
                 buffering = state == Player.STATE_BUFFERING
                 if (state == Player.STATE_ENDED) {
                     val d = details ?: return
+                    // Ignore an end reported while the next episode is being loaded.
+                    if (loadedEpisodeId == null || loadedEpisodeId != (episode?.id ?: "")) return
                     val next = latestNext
                     if (next != null) {
                         graph.profiles.finished(d.item, episode, next)
@@ -388,9 +401,11 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
     LaunchedEffect(player) {
         var lastSave = 0L
         while (true) {
-            position = player.currentPosition
-            duration = player.duration.coerceAtLeast(0)
-            bufferedPos = player.bufferedPosition
+            if (loadedEpisodeId != null) {
+                position = player.currentPosition
+                duration = player.duration.coerceAtLeast(0)
+                bufferedPos = player.bufferedPosition
+            }
             val v = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume
             if (abs(v - volume) > 0.02f && sideFlash == null) volume = v
             val now = SystemClock.uptimeMillis()
@@ -439,7 +454,7 @@ fun PlayerScreen(key: String, initialEpisodeId: String?, back: () -> Unit) {
             Toast.makeText(context, "Skipped ${s.type.name.lowercase()}", Toast.LENGTH_SHORT).show()
         }
     }
-    val inCredits = segments.any { it.type == SegmentType.CREDITS && position >= it.startMs && position < it.endMs }
+    val inCredits = mediaReady && segments.any { it.type == SegmentType.CREDITS && position >= it.startMs && position < it.endMs }
     LaunchedEffect(inCredits, nextEpisode) {
         if (inCredits && settings.nextOnCredits && nextEpisode != null && !nextDismissed && !showNext) {
             showNext = true

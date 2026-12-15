@@ -65,6 +65,10 @@ import app.flexnet.ui.settings.ExtensionsScreen
 import app.flexnet.ui.settings.PlaybackSettingsScreen
 import app.flexnet.ui.settings.SettingsScreen
 import app.flexnet.ui.theme.FlexNetTheme
+import app.flexnet.ui.theme.usesBottomNav
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
 
 object Routes {
     const val PROFILES = "profiles"
@@ -72,7 +76,7 @@ object Routes {
     const val HOME = "home"
     const val SEARCH = "search"
     const val LIBRARY = "library"
-    const val EXTENSIONS = "extensions"
+    const val EXTENSIONS = "settings/extensions"
     const val SETTINGS = "settings"
     const val APPEARANCE = "settings/appearance"
     const val PLAYBACK = "settings/playback"
@@ -101,7 +105,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppRoot() {
+internal fun AppRoot() {
     val graph = LocalGraph.current
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
@@ -112,9 +116,12 @@ private fun AppRoot() {
     var showIntro by remember { mutableStateOf(!graph.introPlayedThisSession && graph.introEnabled.value) }
 
     Box(Modifier.fillMaxSize()) {
+    // Phones and portrait tablets get a bottom navigation bar; TVs and landscape screens the side rail.
+    val bottomNav = !fullScreen && usesBottomNav()
     Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (!fullScreen) SideRail(nav, route)
-        Box(Modifier.fillMaxSize()) {
+        if (!fullScreen && !bottomNav) SideRail(nav, route)
+        Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             NavHost(nav, startDestination = start) {
                 composable(Routes.PROFILES) {
                     ProfilesScreen(
@@ -164,6 +171,8 @@ private fun AppRoot() {
                 }
             }
         }
+        if (bottomNav) BottomBar(nav, route)
+        }
     }
     // The intro sits on top and fades out to reveal "Who's watching?".
     AnimatedVisibility(showIntro, enter = EnterTransition.None, exit = fadeOut(tween(450))) {
@@ -175,18 +184,70 @@ private fun AppRoot() {
     }
 }
 
+/** Switches between the top-level pages, keeping each page's state. */
+private fun goTab(nav: NavHostController, route: String?, r: String) {
+    if (route == r) return
+    nav.navigate(r) {
+        popUpTo(Routes.HOME) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/** Bottom navigation for phones and portrait tablets. */
+@Composable
+private fun BottomBar(nav: NavHostController, route: String?) {
+    val graph = LocalGraph.current
+    val profile by graph.profiles.current.collectAsState()
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Color(0xF20D0D0F))
+            .navigationBarsPadding()
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceAround,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BottomItem(Icons.Filled.Home, "Home", route == Routes.HOME) { goTab(nav, route, Routes.HOME) }
+        BottomItem(Icons.Filled.Search, "Search", route == Routes.SEARCH) { goTab(nav, route, Routes.SEARCH) }
+        BottomItem(Icons.Filled.VideoLibrary, "Library", route == Routes.LIBRARY) { goTab(nav, route, Routes.LIBRARY) }
+        val mine = route?.startsWith("settings") == true
+        Column(
+            Modifier
+                .tvClickable(RoundedCornerShape(10.dp), zoom = 1.04f) { goTab(nav, route, Routes.SETTINGS) }
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                Modifier.then(if (mine) Modifier.border(2.dp, accent, RoundedCornerShape(6.dp)) else Modifier).padding(1.dp),
+            ) { profile?.let { Avatar(it, 22) } }
+            Spacer(Modifier.height(3.dp))
+            Text("My FlexNet", color = if (mine) Color.White else Color(0xFFA8A8B0), fontSize = 10.sp, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+@Composable
+private fun BottomItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Column(
+        Modifier
+            .tvClickable(RoundedCornerShape(10.dp), zoom = 1.04f, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, label, tint = if (selected) accent else Color(0xFFA8A8B0), modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, color = if (selected) Color.White else Color(0xFFA8A8B0), fontSize = 10.sp, maxLines = 1, softWrap = false)
+    }
+}
+
 @Composable
 private fun SideRail(nav: NavHostController, route: String?) {
     val graph = LocalGraph.current
     val profile by graph.profiles.current.collectAsState()
-    fun go(r: String) {
-        if (route == r) return
-        nav.navigate(r) {
-            popUpTo(Routes.HOME) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
+    fun go(r: String) = goTab(nav, route, r)
     Column(
         Modifier
             .fillMaxHeight()
@@ -208,7 +269,6 @@ private fun SideRail(nav: NavHostController, route: String?) {
         RailItem(Icons.Filled.Search, "Search", route == Routes.SEARCH) { go(Routes.SEARCH) }
         RailItem(Icons.Filled.Home, "Home", route == Routes.HOME) { go(Routes.HOME) }
         RailItem(Icons.Filled.VideoLibrary, "Library", route == Routes.LIBRARY) { go(Routes.LIBRARY) }
-        RailItem(Icons.Filled.Extension, "Extensions", route == Routes.EXTENSIONS) { go(Routes.EXTENSIONS) }
         RailItem(Icons.Filled.Settings, "Settings", route?.startsWith("settings") == true) { go(Routes.SETTINGS) }
     }
 }

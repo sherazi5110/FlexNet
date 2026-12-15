@@ -61,7 +61,7 @@ fun SearchScreen(openDetails: (String) -> Unit, openExtensions: () -> Unit) {
     var results by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val w = LocalAppearance.current.posterSize.widthDp
+    val w = app.flexnet.ui.theme.gridPosterWidth().value.toInt()
 
     LaunchedEffect(query, current?.provider?.id, submitTick) {
         val p = current?.provider ?: return@LaunchedEffect
@@ -77,8 +77,8 @@ fun SearchScreen(openDetails: (String) -> Unit, openExtensions: () -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(w.dp),
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(app.flexnet.ui.theme.pageMargin()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {

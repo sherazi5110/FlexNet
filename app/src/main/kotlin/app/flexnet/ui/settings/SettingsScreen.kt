@@ -93,10 +93,16 @@ fun SettingsScreen(navigate: (String) -> Unit) {
         }
         SettingLink("Switch or manage profiles", null, Icons.Filled.SwitchAccount) { navigate(Routes.PROFILES) }
 
+        SettingHeader("Extensions")
+        SettingLink(
+            "CloudStream extensions",
+            "${installed.size} installed · repositories, install, update",
+            Icons.Filled.Extension,
+        ) { navigate(Routes.EXTENSIONS) }
+
         SettingHeader("General")
         SettingLink("Appearance", "Accent colour, poster size, home layout", Icons.Filled.Palette) { navigate(Routes.APPEARANCE) }
         SettingLink("Player & playback", "Gestures, skip intro, autoplay, quality, subtitles", Icons.Filled.PlayCircle) { navigate(Routes.PLAYBACK) }
-        SettingLink("Extensions", "${installed.size} installed", Icons.Filled.Extension) { navigate(Routes.EXTENSIONS) }
 
         SettingHeader("Metadata")
         SettingToggle(
