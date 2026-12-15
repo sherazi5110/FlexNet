@@ -146,19 +146,14 @@ fun HomeScreen(
 
     val form = formFactor()
     val topBar = form != FormFactor.WIDE
-    var filter by rememberSaveable { mutableStateOf(HomeFilter.ALL) }
-    // The filter applies to the banner and the extension's rows.
-    val shown = remember(sections, filter) {
-        if (filter == HomeFilter.ALL) sections
-        else sections.map { s -> s.copy(items = s.items.filter(filter::matches)) }.filter { it.items.isNotEmpty() }
-    }
+    val shown = sections
     val continueWatching = data.history.filter { !it.upNext && !it.finished }
     val upNext = data.history.filter { it.upNext }
     val banner = remember(shown) { bannerItems(shown) }
     val open = { item: MediaItem -> openDetails(graph.cache.put(item)) }
 
     Column(Modifier.fillMaxSize()) {
-    if (topBar) HomeTopBar(current, filter, onFilter = { filter = it }, onManage = openExtensions)
+    if (topBar) HomeTopBar(current, onManage = openExtensions)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
         item(key = "top") {
             if (banner.isNotEmpty() && data.settings.showHero) {
@@ -207,20 +202,9 @@ fun HomeScreen(
     }
 }
 
-/** Home filters on phones and portrait tablets. */
-enum class HomeFilter(val label: String) {
-    ALL("All"), MOVIES("Movies"), SHOWS("TV Shows");
-
-    fun matches(item: MediaItem): Boolean = when (this) {
-        ALL -> true
-        MOVIES -> item.type == app.flexnet.api.MediaType.MOVIE
-        SHOWS -> item.type != app.flexnet.api.MediaType.MOVIE
-    }
-}
-
-/** Phone / portrait tablet top bar: logo, extension picker and the filter chips. */
+/** Phone / portrait tablet top bar: logo and extension picker. */
 @Composable
-private fun HomeTopBar(current: LoadedProvider?, filter: HomeFilter, onFilter: (HomeFilter) -> Unit, onManage: () -> Unit) {
+private fun HomeTopBar(current: LoadedProvider?, onManage: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -233,21 +217,6 @@ private fun HomeTopBar(current: LoadedProvider?, filter: HomeFilter, onFilter: (
             Spacer(Modifier.width(10.dp))
             Text("For You", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             ProviderPicker(current, onManage = onManage)
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HomeFilter.entries.forEach { f ->
-                val selected = f == filter
-                Text(
-                    f.label,
-                    color = if (selected) Color.Black else Color(0xFFE6E6EA),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier
-                        .tvClickable(RoundedCornerShape(50), zoom = 1.05f) { onFilter(f) }
-                        .background(if (selected) Color.White else Color(0x1FFFFFFF))
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                )
-            }
         }
     }
 }
