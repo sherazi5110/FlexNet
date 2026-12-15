@@ -125,6 +125,27 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     @Test fun detailsPhone() = shot("12_details_phone") { DetailsScreen(shortsKey, { _, _ -> }, {}) }
 
+    /** The whole app as it opens on a phone after picking a profile: top bar, banner card, bottom bar. */
+    @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    @Test fun appPhone() {
+        graph.profilePickedThisSession = true
+        graph.introPlayedThisSession = true
+        shot("16_app_phone") { AppRoot() }
+    }
+
+    @Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+    @Test fun appTablet() {
+        graph.profilePickedThisSession = true
+        graph.introPlayedThisSession = true
+        shot("17_app_tablet") { AppRoot() }
+    }
+
+    @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    @Test fun libraryPhone() = shot("18_library_phone") { app.flexnet.ui.home.LibraryScreen({}, { _, _ -> }) }
+
+    @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    @Test fun settingsPhone() = shot("19_settings_phone") { SettingsScreen {} }
+
     @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
     @Test fun playerPhone() = shot("13_player_phone") { PlayerScreen(shortsKey, episode2) {} }
 

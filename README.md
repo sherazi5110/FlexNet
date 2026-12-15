@@ -6,7 +6,7 @@
 
 FlexNet is a streaming app built around a full-featured Media3 (ExoPlayer) player. Content comes from **CloudStream extensions** (`.cs3`), which you install from CloudStream repositories. FlexNet ships with no content of its own.
 
-Every screen works with touch and with a TV remote's D-pad. It runs on Android 6.0 (API 23) and newer.
+Every screen works with touch and with a TV remote's D-pad. The layout follows the screen: phones get a top bar with All / Movies / TV Shows filters, a poster-style banner card and a bottom bar (Home, Search, Library, My FlexNet); portrait tablets keep the wide banner with the same bars; TVs and landscape screens use the side rail. It runs on Android 6.0 (API 23) and newer.
 
 <p align="center"><img src="docs/screenshots/home.jpg" width="100%" alt="Home: sliding banner, Top 10 row and landscape rows"></p>
 

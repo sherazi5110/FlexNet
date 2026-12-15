@@ -5,6 +5,9 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +64,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -92,12 +96,12 @@ fun isTop10(title: String): Boolean = TOP_10.containsMatchIn(title)
 /** A Top 10 row: each poster has its rank drawn large behind its left side. */
 @Composable
 fun Top10Row(title: String, items: List<MediaItem>, onClick: (MediaItem) -> Unit) {
-    val w = LocalAppearance.current.posterSize.widthDp.dp
+    val w = app.flexnet.ui.theme.posterWidth()
     Column(Modifier.padding(vertical = 10.dp)) {
         SectionTitle(title)
         Spacer(Modifier.height(10.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = app.flexnet.ui.theme.pageMargin(), vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             itemsIndexed(items.take(10), key = { _, it -> it.providerId + it.id }) { i, item ->
@@ -163,6 +167,10 @@ fun HeroCarousel(
     onPlay: (MediaItem) -> Unit,
     onInfo: (MediaItem) -> Unit,
     onManage: () -> Unit,
+    /** Phone layout: a tall poster card instead of the wide banner. */
+    compact: Boolean = false,
+    /** The wide banner carries the extension picker unless the top bar already has it. */
+    showPicker: Boolean = true,
 ) {
     val graph = LocalGraph.current
     val data by graph.profiles.data.collectAsState()
@@ -181,6 +189,14 @@ fun HeroCarousel(
     }
 
     val inList = data.myList.any { itemKey(it) == itemKey(item) }
+    if (compact) {
+        PhoneBanner(
+            item, index, count, inList, data.settings.imdbMetadata,
+            onDrag = { dragging = it }, onSwipe = { go(it) },
+            onPlay = { onPlay(item) }, onInfo = { onInfo(item) }, onToggleList = { graph.profiles.toggleMyList(item) },
+        )
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val screenH = LocalConfiguration.current.screenHeightDp.dp
         val h = (maxWidth * 0.5f).coerceIn(360.dp, 580.dp).coerceAtMost(maxOf(screenH * 0.75f, 360.dp))
@@ -207,7 +223,7 @@ fun HeroCarousel(
             }
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0xE6000000), 0.6f to Color(0x33000000), 1f to Color.Transparent)))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to MaterialTheme.colorScheme.background)))
-            ProviderPicker(current, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(20.dp), onManage = onManage)
+            if (showPicker) ProviderPicker(current, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(20.dp), onManage = onManage)
 
             Column(Modifier.align(Alignment.BottomStart).padding(start = 32.dp, end = 32.dp, bottom = 24.dp).widthIn(max = 640.dp)) {
                 // Only text and images change from slide to slide; the buttons stay put, so D-pad focus is kept.
@@ -231,20 +247,7 @@ fun HeroCarousel(
                 }
             }
             if (count > 1) {
-                Row(
-                    Modifier.align(Alignment.BottomEnd).padding(end = 32.dp, bottom = 34.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    repeat(count) { i ->
-                        val selected = i == index
-                        val dotW by animateDpAsState(if (selected) 22.dp else 8.dp, label = "dot")
-                        Box(
-                            Modifier.width(dotW).height(8.dp).clip(RoundedCornerShape(50))
-                                .background(if (selected) Color.White else Color(0x80FFFFFF)),
-                        )
-                    }
-                }
+                Dots(count, index, Modifier.align(Alignment.BottomEnd).padding(end = 32.dp, bottom = 34.dp))
             }
         }
     }
@@ -286,10 +289,15 @@ private fun BannerSlide(item: MediaItem, wide: Boolean, lookup: Boolean) {
 }
 
 @Composable
-private fun BannerTitle(item: MediaItem, lookup: Boolean) {
+private fun BannerTitle(item: MediaItem, lookup: Boolean, centered: Boolean = false) {
     val art = rememberArtwork(item, lookup)
     val text: @Composable () -> Unit = {
-        Text(item.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            item.title, color = Color.White,
+            style = if (centered) MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.headlineLarge,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = if (centered) TextAlign.Center else null,
+        )
     }
     val logo = art?.logo
     if (logo == null) {
@@ -299,10 +307,95 @@ private fun BannerTitle(item: MediaItem, lookup: Boolean) {
             model = logo,
             contentDescription = item.title,
             contentScale = ContentScale.Fit,
-            alignment = Alignment.CenterStart,
-            modifier = Modifier.heightIn(max = 110.dp).widthIn(max = 380.dp),
+            alignment = if (centered) Alignment.Center else Alignment.CenterStart,
+            modifier = Modifier.heightIn(max = if (centered) 80.dp else 110.dp).widthIn(max = if (centered) 280.dp else 380.dp),
             loading = { text() },
             error = { text() },
         )
+    }
+}
+
+/** Phone banner: a tall poster card with the title and two full-width buttons, and dots below it. */
+@Composable
+private fun PhoneBanner(
+    item: MediaItem,
+    index: Int,
+    count: Int,
+    inList: Boolean,
+    lookup: Boolean,
+    onDrag: (Boolean) -> Unit,
+    onSwipe: (Int) -> Unit,
+    onPlay: () -> Unit,
+    onInfo: () -> Unit,
+    onToggleList: () -> Unit,
+) {
+    var dragged by remember { mutableFloatStateOf(0f) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 480.dp)
+                .aspectRatio(3f / 4f)
+                .clip(RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(16.dp))
+                .pointerInput(count) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { onDrag(true); dragged = 0f },
+                        onDragEnd = {
+                            onDrag(false)
+                            val limit = 48.dp.toPx()
+                            if (dragged < -limit) onSwipe(1) else if (dragged > limit) onSwipe(-1)
+                        },
+                        onDragCancel = { onDrag(false) },
+                    ) { _, amount -> dragged += amount }
+                }
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onInfo),
+        ) {
+            Crossfade(item, animationSpec = tween(700), label = "phoneBanner") { shown ->
+                NetImage(shown.poster ?: shown.backdrop, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, placeholderIcon = false, headers = shown.posterHeaders)
+            }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.7f to Color(0x99000000), 1f to Color(0xF20A0A0A))))
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Crossfade(item, animationSpec = tween(500), label = "phoneBannerText") { shown ->
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        BannerTitle(shown, lookup, centered = true)
+                        val meta = listOfNotNull(
+                            shown.year?.toString(),
+                            shown.type.name.lowercase().replaceFirstChar(Char::uppercase),
+                            shown.rating?.takeIf { it > 0 }?.let { "★ " + String.format("%.1f", it) },
+                            shown.badge,
+                        ).joinToString("  •  ")
+                        Spacer(Modifier.height(6.dp))
+                        Text(meta, color = Color(0xFFD0D0D6), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AppButton("Play", Icons.Filled.PlayArrow, primary = true, modifier = Modifier.weight(1f), onClick = onPlay)
+                    AppButton("My List", if (inList) Icons.Filled.Check else Icons.Filled.Add, modifier = Modifier.weight(1f), onClick = onToggleList)
+                }
+            }
+        }
+        if (count > 1) {
+            Spacer(Modifier.height(10.dp))
+            Dots(count, index)
+        }
+    }
+}
+
+@Composable
+private fun Dots(count: Int, index: Int, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            val selected = i == index
+            val dotW by animateDpAsState(if (selected) 22.dp else 8.dp, label = "dot")
+            Box(
+                Modifier.width(dotW).height(8.dp).clip(RoundedCornerShape(50))
+                    .background(if (selected) Color.White else Color(0x80FFFFFF)),
+            )
+        }
     }
 }

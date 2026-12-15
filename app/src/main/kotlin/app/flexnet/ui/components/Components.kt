@@ -191,7 +191,7 @@ fun PosterCard(
     onClick: () -> Unit,
 ) {
     val look = LocalAppearance.current
-    val base = (width ?: look.posterSize.widthDp).dp
+    val base = width?.dp ?: app.flexnet.ui.theme.posterWidth()
     val w = if (landscape) base * LANDSCAPE_WIDTH else base
     val accent = MaterialTheme.colorScheme.primary
     Column(modifier.width(w)) {
@@ -243,7 +243,7 @@ fun WideCard(
     val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier
-            .width(280.dp)
+            .width(if (app.flexnet.ui.theme.formFactor() == app.flexnet.ui.theme.FormFactor.PHONE) 230.dp else 280.dp)
             .aspectRatio(16f / 9f)
             .tvClickable(RoundedCornerShape(10.dp), zoom = 1.05f, onLongClick = onLongClick, onClick = onClick),
     ) {
@@ -263,8 +263,13 @@ fun WideCard(
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = Color.White, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+    val phone = app.flexnet.ui.theme.formFactor() == app.flexnet.ui.theme.FormFactor.PHONE
+    Row(modifier.fillMaxWidth().padding(horizontal = app.flexnet.ui.theme.pageMargin()), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text, color = Color.White,
+            style = if (phone) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
         if (action != null && onAction != null) {
             Text(
                 action, color = Color(0xFFD0D0D6), style = MaterialTheme.typography.labelLarge,
@@ -293,9 +298,10 @@ fun PosterRow(
     Column(Modifier.padding(vertical = 10.dp)) {
         SectionTitle(title, action = if (onViewAll != null) "View all" else null, onAction = onViewAll)
         Spacer(Modifier.height(10.dp))
+        val phone = app.flexnet.ui.theme.formFactor() == app.flexnet.ui.theme.FormFactor.PHONE
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(horizontal = app.flexnet.ui.theme.pageMargin(), vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (phone) 10.dp else 16.dp),
         ) {
             items(items, key = { it.providerId + it.id }) { item -> PosterCard(item, landscape = landscape) { onClick(item) } }
         }
