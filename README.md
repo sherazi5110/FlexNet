@@ -8,6 +8,8 @@ FlexNet is a streaming app built around a full-featured Media3 (ExoPlayer) playe
 
 Every screen works with touch and with a TV remote's D-pad. It runs on Android 6.0 (API 23) and newer.
 
+<p align="center"><img src="docs/screenshots/home.jpg" width="100%" alt="Home: sliding banner, Top 10 row and landscape rows"></p>
+
 <p align="center">
   <img src="docs/screenshots/profiles.png" width="49%" alt="Who's watching?">
   <img src="docs/screenshots/details.png" width="49%" alt="Title details">
